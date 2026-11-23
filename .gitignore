@@ -1,0 +1,15 @@
+node_modules/
+cache/
+artifacts/
+typechain-types/
+
+# Hardhat
+coverage/
+coverage.json
+
+# Environment
+.env
+
+# Frontend build
+frontend/dist/
+frontend/node_modules/
