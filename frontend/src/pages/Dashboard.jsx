@@ -43,40 +43,51 @@ export default function Dashboard() {
     setError(null);
 
     try {
-      const countBigInt = await readContract.getReleaseCount();
-      const count = Number(countBigInt);
-
-      let activeCount = 0;
-      let revokedCount = 0;
-      const recent = [];
-
-      // Loop through all releases to compute real metrics
-      for (let i = count - 1; i >= 0; i--) {
-        const rel = await readContract.getReleaseAt(i);
-        const item = {
+      let items = [];
+      let total = 0;
+      if (typeof readContract.getAllReleases === "function") {
+        const rawList = await readContract.getAllReleases();
+        total = rawList.length;
+        items = rawList.map((rel, i) => ({
           index: i,
           hash: rel.hash,
           version: rel.version,
           author: rel.author,
           timestamp: Number(rel.timestamp),
+          metadataURI: rel.metadataURI,
           revoked: rel.revoked,
           revocationReason: rel.revocationReason,
-        };
-
-        if (rel.revoked) {
-          revokedCount++;
-        } else {
-          activeCount++;
-        }
-
-        // Store up to 5 newest releases for activity feed
-        if (recent.length < 5) {
-          recent.push(item);
+        }));
+      } else {
+        const countBigInt = await readContract.getReleaseCount();
+        total = Number(countBigInt);
+        for (let i = 0; i < total; i++) {
+          const rel = await readContract.getReleaseAt(i);
+          items.push({
+            index: i,
+            hash: rel.hash,
+            version: rel.version,
+            author: rel.author,
+            timestamp: Number(rel.timestamp),
+            metadataURI: rel.metadataURI,
+            revoked: rel.revoked,
+            revocationReason: rel.revocationReason,
+          });
         }
       }
 
+      let activeCount = 0;
+      let revokedCount = 0;
+      for (const item of items) {
+        if (item.revoked) revokedCount++;
+        else activeCount++;
+      }
+
+      // Store up to 5 newest releases for activity feed (newest first)
+      const recent = [...items].reverse().slice(0, 5);
+
       setStats({
-        total: count,
+        total,
         active: activeCount,
         revoked: revokedCount,
       });

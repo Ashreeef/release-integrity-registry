@@ -43,15 +43,12 @@ export default function History() {
     setError(null);
 
     try {
-      const countBigInt = await readContract.getReleaseCount();
-      const count = Number(countBigInt);
-      setTotalCount(count);
-
-      const items = [];
-      // Fetch in reverse order (newest first)
-      for (let i = count - 1; i >= 0; i--) {
-        const rel = await readContract.getReleaseAt(i);
-        items.push({
+      let items = [];
+      let count = 0;
+      if (typeof readContract.getAllReleases === "function") {
+        const rawList = await readContract.getAllReleases();
+        count = rawList.length;
+        items = rawList.map((rel, i) => ({
           index: i,
           hash: rel.hash,
           version: rel.version,
@@ -60,10 +57,28 @@ export default function History() {
           metadataURI: rel.metadataURI,
           revoked: rel.revoked,
           revocationReason: rel.revocationReason,
-        });
+        }));
+      } else {
+        const countBigInt = await readContract.getReleaseCount();
+        count = Number(countBigInt);
+        for (let i = 0; i < count; i++) {
+          const rel = await readContract.getReleaseAt(i);
+          items.push({
+            index: i,
+            hash: rel.hash,
+            version: rel.version,
+            author: rel.author,
+            timestamp: Number(rel.timestamp),
+            metadataURI: rel.metadataURI,
+            revoked: rel.revoked,
+            revocationReason: rel.revocationReason,
+          });
+        }
       }
 
-      setReleases(items);
+      setTotalCount(count);
+      // Newest first for history view
+      setReleases(items.reverse());
     } catch (err) {
       console.error("Failed to fetch release history:", err);
       setError(err.message || "Failed to load release history from contract.");

@@ -57,6 +57,8 @@ contract ReleaseRegistry is AccessControl {
         string calldata _version,
         string calldata _metadataURI
     ) external onlyRole(MAINTAINER_ROLE) {
+        require(_hash != bytes32(0), "Release hash cannot be zero");
+        require(bytes(_version).length > 0, "Version cannot be empty");
         require(releases[_hash].timestamp == 0, "Hash already registered");
 
         releases[_hash] = Release({
@@ -83,6 +85,7 @@ contract ReleaseRegistry is AccessControl {
     ) external onlyRole(MAINTAINER_ROLE) {
         require(releases[_hash].timestamp != 0, "Release not found");
         require(!releases[_hash].revoked, "Already revoked");
+        require(bytes(_reason).length > 0, "Revocation reason cannot be empty");
 
         releases[_hash].revoked = true;
         releases[_hash].revocationReason = _reason;
@@ -112,5 +115,44 @@ contract ReleaseRegistry is AccessControl {
     function getReleaseAt(uint256 _index) external view returns (Release memory) {
         require(_index < releaseHashes.length, "Index out of bounds");
         return releases[releaseHashes[_index]];
+    }
+
+    /**
+     * @notice Get all registered releases in a single RPC query.
+     */
+    function getAllReleases() external view returns (Release[] memory) {
+        uint256 total = releaseHashes.length;
+        Release[] memory all = new Release[](total);
+        for (uint256 i = 0; i < total; i++) {
+            all[i] = releases[releaseHashes[i]];
+        }
+        return all;
+    }
+
+    /**
+     * @notice Get a slice of releases for pagination.
+     * @param _offset Starting index in releaseHashes array.
+     * @param _limit Maximum number of releases to return.
+     */
+    function getReleasesPaginated(
+        uint256 _offset,
+        uint256 _limit
+    ) external view returns (Release[] memory) {
+        uint256 total = releaseHashes.length;
+        if (_offset >= total || _limit == 0) {
+            return new Release[](0);
+        }
+
+        uint256 end = _offset + _limit;
+        if (end > total) {
+            end = total;
+        }
+
+        uint256 size = end - _offset;
+        Release[] memory result = new Release[](size);
+        for (uint256 i = 0; i < size; i++) {
+            result[i] = releases[releaseHashes[_offset + i]];
+        }
+        return result;
     }
 }
