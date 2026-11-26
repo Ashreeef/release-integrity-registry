@@ -26,6 +26,7 @@ export default function Register() {
     networkName,
     contractAddress,
     isSupportedNetwork,
+    noteWriteBlock,
   } = useWeb3();
 
   const [selectedFile, setSelectedFile] = useState(null);
@@ -136,6 +137,7 @@ export default function Register() {
 
       const receipt = await tx.wait(1);
       if (receipt.status === 1) {
+        noteWriteBlock(receipt.blockNumber);
         setTxState("success");
       } else {
         throw new Error("Transaction failed on-chain.");

@@ -23,6 +23,7 @@ export default function Admin() {
     MAINTAINER_ROLE,
     DEFAULT_ADMIN_ROLE,
     networkName,
+    noteWriteBlock,
   } = useWeb3();
 
   const [targetAddress, setTargetAddress] = useState("");
@@ -79,7 +80,8 @@ export default function Admin() {
     try {
       const tx = await writeContract.grantRole(MAINTAINER_ROLE, cleanAddr);
       setTxState("pending");
-      await tx.wait(1);
+      const receipt = await tx.wait(1);
+      noteWriteBlock(receipt.blockNumber);
       setTxState("success");
       setSuccessMessage(`Successfully granted MAINTAINER_ROLE to ${cleanAddr}`);
       await checkAddressRoles(cleanAddr);
@@ -110,7 +112,8 @@ export default function Admin() {
     try {
       const tx = await writeContract.revokeRole(MAINTAINER_ROLE, cleanAddr);
       setTxState("pending");
-      await tx.wait(1);
+      const receipt = await tx.wait(1);
+      noteWriteBlock(receipt.blockNumber);
       setTxState("success");
       setSuccessMessage(`Successfully revoked MAINTAINER_ROLE from ${cleanAddr}`);
       await checkAddressRoles(cleanAddr);
