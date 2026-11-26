@@ -208,6 +208,88 @@ describe("ReleaseRegistry", function () {
     });
   });
 
+  // ── Signed Releases (ECDSA signature metadata) ────────────────────────
+
+  describe("Signed Releases", function () {
+    // Same formula the frontend and CLI use — must match the contract exactly.
+    async function digestFor(hash, version, uri) {
+      const { chainId } = await ethers.provider.getNetwork();
+      return ethers.keccak256(
+        ethers.AbiCoder.defaultAbiCoder().encode(
+          ["address", "uint256", "bytes32", "string", "string"],
+          [await registry.getAddress(), chainId, hash, version, uri]
+        )
+      );
+    }
+
+    async function sign(signer, hash, version, uri) {
+      return signer.signMessage(ethers.getBytes(await digestFor(hash, version, uri)));
+    }
+
+    it("should compute the same digest off-chain and on-chain", async function () {
+      expect(await registry.releaseDigest(sampleHash, "v1.0.0", "ipfs://x")).to.equal(
+        await digestFor(sampleHash, "v1.0.0", "ipfs://x")
+      );
+    });
+
+    it("should register a release signed by a maintainer, even if relayed by someone else", async function () {
+      const sig = await sign(maintainer, sampleHash, "v1.0.0", "ipfs://x");
+
+      // A non-maintainer (e.g. a CI bot) submits the maintainer's signature
+      await expect(
+        registry.connect(visitor).registerSignedRelease(sampleHash, "v1.0.0", "ipfs://x", sig)
+      )
+        .to.emit(registry, "ReleaseRegistered")
+        .withArgs(sampleHash, "v1.0.0", maintainer.address, (t) => t > 0);
+
+      const rel = await registry.verifyRelease(sampleHash);
+      expect(rel.author).to.equal(maintainer.address); // signer, not the relayer
+      expect(rel.signature).to.equal(sig);
+
+      // Anyone can re-check the stored signature independently
+      const recovered = ethers.verifyMessage(
+        ethers.getBytes(await digestFor(rel.hash, rel.version, rel.metadataURI)),
+        rel.signature
+      );
+      expect(recovered).to.equal(maintainer.address);
+    });
+
+    it("should reject a signature from a non-maintainer", async function () {
+      const sig = await sign(visitor, sampleHash, "v1.0.0", "");
+      await expect(
+        registry.connect(visitor).registerSignedRelease(sampleHash, "v1.0.0", "", sig)
+      ).to.be.revertedWith("Signer is not a maintainer");
+    });
+
+    it("should reject a signature reused with a different version label", async function () {
+      const sig = await sign(maintainer, sampleHash, "v1.0.0", "");
+      // Tampering with the version changes the digest → recovers a random address
+      await expect(
+        registry.connect(visitor).registerSignedRelease(sampleHash, "v9.9.9", "", sig)
+      ).to.be.revertedWith("Signer is not a maintainer");
+    });
+
+    it("should reject a malformed signature", async function () {
+      await expect(
+        registry.connect(visitor).registerSignedRelease(sampleHash, "v1.0.0", "", "0x1234")
+      ).to.be.revertedWithCustomError(registry, "ECDSAInvalidSignatureLength");
+    });
+
+    it("should still enforce duplicate protection for signed releases", async function () {
+      await registry.connect(maintainer).registerRelease(sampleHash, "v1.0.0", "");
+      const sig = await sign(maintainer, sampleHash, "v1.0.1", "");
+      await expect(
+        registry.connect(maintainer).registerSignedRelease(sampleHash, "v1.0.1", "", sig)
+      ).to.be.revertedWith("Hash already registered");
+    });
+
+    it("should store an empty signature for unsigned releases", async function () {
+      await registry.connect(maintainer).registerRelease(sampleHash, "v1.0.0", "");
+      const rel = await registry.verifyRelease(sampleHash);
+      expect(rel.signature).to.equal("0x");
+    });
+  });
+
   // ── Access Control ────────────────────────────────────────────────────
 
   describe("Access Control", function () {

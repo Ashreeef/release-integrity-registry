@@ -2,6 +2,8 @@
 pragma solidity ^0.8.24;
 
 import "@openzeppelin/contracts/access/AccessControl.sol";
+import "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
+import "@openzeppelin/contracts/utils/cryptography/MessageHashUtils.sol";
 
 /**
  * @title ReleaseRegistry
@@ -21,6 +23,7 @@ contract ReleaseRegistry is AccessControl {
         string  metadataURI;   // optional IPFS CID for changelog / signature
         bool    revoked;
         string  revocationReason;
+        bytes   signature;     // optional maintainer ECDSA signature (empty if unsigned)
     }
 
     mapping(bytes32 => Release) public releases;
@@ -57,6 +60,54 @@ contract ReleaseRegistry is AccessControl {
         string calldata _version,
         string calldata _metadataURI
     ) external onlyRole(MAINTAINER_ROLE) {
+        _register(_hash, _version, _metadataURI, msg.sender, "");
+    }
+
+    /**
+     * @notice Register a release backed by an off-chain maintainer signature.
+     * @dev    The maintainer signs releaseDigest(...) with their wallet (EIP-191
+     *         personal_sign). Anyone may submit the transaction (e.g. a CI bot),
+     *         but the recovered signer must hold MAINTAINER_ROLE and is recorded
+     *         as the author. The signature is stored so anyone can re-check it
+     *         independently — this proves WHO authorized the release.
+     */
+    function registerSignedRelease(
+        bytes32 _hash,
+        string calldata _version,
+        string calldata _metadataURI,
+        bytes calldata _signature
+    ) external {
+        bytes32 digest = MessageHashUtils.toEthSignedMessageHash(
+            releaseDigest(_hash, _version, _metadataURI)
+        );
+        address signer = ECDSA.recover(digest, _signature);
+        require(hasRole(MAINTAINER_ROLE, signer), "Signer is not a maintainer");
+
+        _register(_hash, _version, _metadataURI, signer, _signature);
+    }
+
+    /**
+     * @notice The message a maintainer signs. Binds the hash, version and
+     *         metadata to this contract and chain, so a signature cannot be
+     *         replayed elsewhere or attached to a different version label.
+     */
+    function releaseDigest(
+        bytes32 _hash,
+        string calldata _version,
+        string calldata _metadataURI
+    ) public view returns (bytes32) {
+        return keccak256(
+            abi.encode(address(this), block.chainid, _hash, _version, _metadataURI)
+        );
+    }
+
+    function _register(
+        bytes32 _hash,
+        string calldata _version,
+        string calldata _metadataURI,
+        address _author,
+        bytes memory _signature
+    ) private {
         require(_hash != bytes32(0), "Release hash cannot be zero");
         require(bytes(_version).length > 0, "Version cannot be empty");
         require(releases[_hash].timestamp == 0, "Hash already registered");
@@ -64,16 +115,17 @@ contract ReleaseRegistry is AccessControl {
         releases[_hash] = Release({
             hash:             _hash,
             version:          _version,
-            author:           msg.sender,
+            author:           _author,
             timestamp:        block.timestamp,
             metadataURI:      _metadataURI,
             revoked:          false,
-            revocationReason: ""
+            revocationReason: "",
+            signature:        _signature
         });
 
         releaseHashes.push(_hash);
 
-        emit ReleaseRegistered(_hash, _version, msg.sender, block.timestamp);
+        emit ReleaseRegistered(_hash, _version, _author, block.timestamp);
     }
 
     /**

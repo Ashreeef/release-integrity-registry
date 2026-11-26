@@ -3,7 +3,13 @@ require("dotenv").config();
 
 /** @type import('hardhat/config').HardhatUserConfig */
 module.exports = {
-  solidity: "0.8.24",
+  solidity: {
+    version: "0.8.24",
+    settings: {
+      evmVersion: "cancun", // required by OpenZeppelin 5.x crypto utils (mcopy); supported by Sepolia
+      optimizer: { enabled: true, runs: 200 },
+    },
+  },
   networks: {
     hardhat: {},
     localhost: {
