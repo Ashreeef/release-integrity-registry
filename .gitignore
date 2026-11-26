@@ -13,3 +13,6 @@ coverage.json
 # Frontend build
 frontend/dist/
 frontend/node_modules/
+
+# Generated demo files (npm run seed:local)
+demo/

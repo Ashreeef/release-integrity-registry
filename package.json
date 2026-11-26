@@ -7,10 +7,14 @@
     "test": "hardhat test",
     "node": "hardhat node",
     "deploy:local": "hardhat run scripts/deploy.js --network localhost",
-    "deploy:sepolia": "hardhat run scripts/deploy.js --network sepolia"
+    "deploy:sepolia": "hardhat run scripts/deploy.js --network sepolia",
+    "verify:sepolia": "hardhat verify --network sepolia",
+    "seed:local": "hardhat run scripts/seed-demo.js --network localhost",
+    "verify-file": "node scripts/verify-file.js"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox": "^4.0.0",
+    "dotenv": "^18.0.10",
     "hardhat": "^2.19.0"
   },
   "dependencies": {
