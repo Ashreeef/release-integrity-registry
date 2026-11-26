@@ -90,7 +90,9 @@ export function Web3Provider({ children }) {
     []
   );
 
-  // Setup Signer and Write Contract when Account changes
+  // Setup Signer and Write Contract when the account OR the wallet's network changes.
+  // Roles are read from the target network directly (readContract), never through
+  // MetaMask, so a wallet on the wrong chain can't produce a stale "no role" answer.
   useEffect(() => {
     async function setupSigner() {
       if (account && window.ethereum) {
@@ -99,11 +101,11 @@ export function Web3Provider({ children }) {
           const signer = await provider.getSigner();
           const contract = new ethers.Contract(contractAddress, ReleaseRegistryABI, signer);
           setWriteContract(contract);
-          await checkRoles(account, contract);
         } catch (err) {
           console.error("Signer initialization failed:", err);
           setWriteContract(null);
         }
+        await checkRoles(account, readContract);
       } else {
         setWriteContract(null);
         setIsAdmin(false);
@@ -111,7 +113,7 @@ export function Web3Provider({ children }) {
       }
     }
     setupSigner();
-  }, [account, contractAddress, checkRoles]);
+  }, [account, chainId, contractAddress, readContract, checkRoles]);
 
   // Listen to MetaMask account & network events
   useEffect(() => {
