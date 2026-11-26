@@ -16,7 +16,7 @@ import {
 const PAGE_SIZE = 8;
 
 export default function History() {
-  const { readContract, writeContract, isMaintainer, networkName } = useWeb3();
+  const { readContract, writeContract, isMaintainer, networkName, noteWriteBlock } = useWeb3();
 
   const [releases, setReleases] = useState([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -142,7 +142,8 @@ export default function History() {
         revocationReason.trim()
       );
       setRevokeTxState("pending");
-      await tx.wait(1);
+      const receipt = await tx.wait(1);
+      noteWriteBlock(receipt.blockNumber);
       setRevokeTxState("success");
       await fetchAllReleases();
       setTimeout(() => {

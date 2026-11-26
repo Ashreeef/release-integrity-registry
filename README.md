@@ -124,6 +124,14 @@ The frontend reads from the target network's RPC **directly, not through MetaMas
 | Wallet | MetaMask |
 | Network | Hardhat (local) / Sepolia (testnet) |
 
+## Team
+
+| Member | Role | Main contributions |
+|--------|------|--------------------|
+| **Ashref Abderrahmane Berbaoui** | Project lead & integration | Repository scaffold and architecture; ECDSA signed releases (`registerSignedRelease`, replay-safe digest); in-browser and CLI signature verification; wallet-independent read path; Sepolia deployment and Etherscan verification; demo tooling (`seed-demo.js`, `verify-file.js`) |
+| **Ahmed Yassine Gasmi** | Frontend | React DApp: Web3 context and MetaMask integration; Verify (drag-and-drop hashing), Register, History, Admin and Dashboard pages; UI component library |
+| **Hamza Abderaouf Khentache** | Smart contract & testing | Contract hardening (input validation, batch and paginated queries); unit test suite covering success and revert paths; Hardhat Sepolia and Etherscan configuration |
+
 ## License
 
 MIT

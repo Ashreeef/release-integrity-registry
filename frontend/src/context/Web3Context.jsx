@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import { ethers } from "ethers";
 import ReleaseRegistryABI from "../contracts/ReleaseRegistryABI.json";
 import contractAddresses from "../contracts/contractAddress.json";
@@ -29,6 +29,36 @@ export const TARGET_CHAIN_ID = Number(import.meta.env.VITE_CHAIN_ID || 11155111)
 const TARGET_NETWORK = SUPPORTED_NETWORKS[TARGET_CHAIN_ID] || SUPPORTED_NETWORKS[31337];
 const READ_RPC_URL = import.meta.env.VITE_RPC_URL || TARGET_NETWORK.rpcUrl;
 
+const FRESH_READ_RETRIES = 8; // ~12 s, one Sepolia block
+const FRESH_READ_DELAY_MS = 1500;
+const LAGGING_NODE_ERROR = /block not found|header not found|unknown block/i;
+
+// Public RPC endpoints are load-balanced pools: right after our own write confirms
+// (seen through MetaMask's node), a read may land on a backend that is a block or two
+// behind and return pre-write state. Once we know the block our last write landed in,
+// every read is pinned to at least that block; a backend that hasn't reached it yet
+// errors out, and we retry until one has.
+class FreshReadProvider extends ethers.JsonRpcProvider {
+  minBlock = 0;
+
+  async call(tx) {
+    if (!this.minBlock || tx.blockTag != null) return super.call(tx);
+
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const head = await this.getBlockNumber();
+        return await super.call({ ...tx, blockTag: Math.max(head, this.minBlock) });
+      } catch (err) {
+        // A lagging backend answers "block not found", which ethers wraps as a
+        // CALL_EXCEPTION; any other revert is a real answer and is not retried.
+        const lagging = LAGGING_NODE_ERROR.test(`${err.message} ${JSON.stringify(err.info ?? "")}`);
+        if ((err.code === "CALL_EXCEPTION" && !lagging) || attempt >= FRESH_READ_RETRIES) throw err;
+        await new Promise((resolve) => setTimeout(resolve, FRESH_READ_DELAY_MS));
+      }
+    }
+  }
+}
+
 export function Web3Provider({ children }) {
   const [account, setAccount] = useState(null);
   const [chainId, setChainId] = useState(null);
@@ -39,6 +69,7 @@ export function Web3Provider({ children }) {
   const [isConnecting, setIsConnecting] = useState(false);
   const [customAddress, setCustomAddress] = useState("");
   const [readContract, setReadContract] = useState(null);
+  const readProviderRef = useRef(null);
   const [writeContract, setWriteContract] = useState(null);
   const [connectionError, setConnectionError] = useState(null);
 
@@ -53,9 +84,10 @@ export function Web3Provider({ children }) {
   // Reads ALWAYS go directly to the target network's RPC — never through MetaMask —
   // so verification works for visitors with no wallet, or a wallet on the wrong chain.
   useEffect(() => {
-    const provider = new ethers.JsonRpcProvider(READ_RPC_URL, TARGET_CHAIN_ID, {
+    const provider = new FreshReadProvider(READ_RPC_URL, TARGET_CHAIN_ID, {
       staticNetwork: true,
     });
+    readProviderRef.current = provider;
 
     try {
       const contract = new ethers.Contract(contractAddress, ReleaseRegistryABI, provider);
@@ -219,6 +251,12 @@ export function Web3Provider({ children }) {
     }
   };
 
+  // Call after a write confirms, with receipt.blockNumber, so later reads see it
+  const noteWriteBlock = useCallback((blockNumber) => {
+    const provider = readProviderRef.current;
+    if (provider && blockNumber > provider.minBlock) provider.minBlock = blockNumber;
+  }, []);
+
   const refreshRoles = async () => {
     if (account && readContract) {
       await checkRoles(account, readContract);
@@ -244,6 +282,7 @@ export function Web3Provider({ children }) {
         disconnectWallet,
         switchNetwork,
         refreshRoles,
+        noteWriteBlock,
         MAINTAINER_ROLE,
         DEFAULT_ADMIN_ROLE,
       }}
