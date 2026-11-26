@@ -1,6 +1,6 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
-import { useWeb3 } from "../context/Web3Context";
+import { useWeb3, TARGET_CHAIN_ID } from "../context/Web3Context";
 import { ShieldIcon, KeyIcon, LockIcon } from "./Icons";
 import { AddressDisplay } from "./AddressDisplay";
 
@@ -151,15 +151,16 @@ export default function Navbar() {
           }}
         >
           <span>
-            Connected to unsupported network. Please switch to Hardhat Local (31337) or Sepolia.
+            Wallet is on the wrong network ({networkName}). Verifying still works, but
+            registering requires chain {TARGET_CHAIN_ID}.
           </span>
           <button
             type="button"
             className="btn btn-secondary btn-sm"
-            onClick={() => switchNetwork(31337)}
+            onClick={() => switchNetwork()}
             style={{ padding: "2px 8px", fontSize: "0.75rem" }}
           >
-            Switch to Localhost
+            Switch Network
           </button>
         </div>
       )}

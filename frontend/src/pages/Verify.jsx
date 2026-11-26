@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { useWeb3 } from "../context/Web3Context";
+import { useWeb3, TARGET_CHAIN_ID } from "../context/Web3Context";
+import { recoverReleaseSigner } from "../utils/hash";
 import FileDropzone from "../components/FileDropzone";
 import StatusBadge from "../components/StatusBadge";
 import { HashDisplay, AddressDisplay } from "../components/HashDisplay";
@@ -48,6 +49,11 @@ export default function Verify() {
 
       // Check if found (timestamp > 0)
       const timestampNum = Number(release.timestamp);
+      // Re-check the maintainer's signature locally (not trusting the contract's word)
+      const signer = recoverReleaseSigner(contractAddress, TARGET_CHAIN_ID, release);
+      const signature = release.signature && release.signature !== "0x"
+        ? { signer, valid: signer !== null && signer.toLowerCase() === release.author.toLowerCase() }
+        : null;
       if (timestampNum === 0) {
         setVerificationResult({
           status: "NOT_FOUND",
@@ -62,6 +68,7 @@ export default function Verify() {
           timestamp: timestampNum,
           metadataURI: release.metadataURI,
           revocationReason: release.revocationReason,
+          signature,
         });
       } else {
         setVerificationResult({
@@ -71,6 +78,7 @@ export default function Verify() {
           author: release.author,
           timestamp: timestampNum,
           metadataURI: release.metadataURI,
+          signature,
         });
       }
     } catch (err) {
@@ -243,6 +251,27 @@ export default function Verify() {
                     <span className="meta-label">Verified Hash</span>
                     <span className="meta-value">
                       <HashDisplay hash={verificationResult.hash} truncate={false} />
+                    </span>
+                  </div>
+
+                  <div className="verification-meta-item" style={{ gridColumn: "1 / -1" }}>
+                    <span className="meta-label">Maintainer Signature (ECDSA)</span>
+                    <span className="meta-value">
+                      {!verificationResult.signature ? (
+                        <span style={{ color: "var(--text-muted)" }}>
+                          Unsigned release — integrity verified, authorship not cryptographically signed.
+                        </span>
+                      ) : verificationResult.signature.valid ? (
+                        <span style={{ color: "var(--status-success)", display: "inline-flex", alignItems: "center", gap: "0.4rem", flexWrap: "wrap" }}>
+                          <CheckCircleIcon size={15} /> Valid signature by
+                          <AddressDisplay address={verificationResult.signature.signer} truncate={false} />
+                          — re-checked in your browser
+                        </span>
+                      ) : (
+                        <span style={{ color: "var(--status-danger)", display: "inline-flex", alignItems: "center", gap: "0.4rem" }}>
+                          <XCircleIcon size={15} /> Signature does not match the recorded author
+                        </span>
+                      )}
                     </span>
                   </div>
 

@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { useWeb3 } from "../context/Web3Context";
+import { ethers } from "ethers";
+import { useWeb3, TARGET_CHAIN_ID } from "../context/Web3Context";
+import { releaseDigest } from "../utils/hash";
 import FileDropzone from "../components/FileDropzone";
 import Alert from "../components/Alert";
 import { HashDisplay, AddressDisplay } from "../components/HashDisplay";
@@ -23,12 +25,14 @@ export default function Register() {
     connectWallet,
     networkName,
     contractAddress,
+    isSupportedNetwork,
   } = useWeb3();
 
   const [selectedFile, setSelectedFile] = useState(null);
   const [fileHash, setFileHash] = useState("");
   const [version, setVersion] = useState("");
   const [metadataURI, setMetadataURI] = useState("");
+  const [signRelease, setSignRelease] = useState(true);
 
   const [isCheckingDuplicate, setIsCheckingDuplicate] = useState(false);
   const [duplicateWarning, setDuplicateWarning] = useState(null);
@@ -89,6 +93,11 @@ export default function Register() {
       return;
     }
 
+    if (!isSupportedNetwork) {
+      setErrorMessage(`Switch your wallet to chain ${TARGET_CHAIN_ID} before registering.`);
+      return;
+    }
+
     if (!fileHash) {
       setErrorMessage("Please select a file to compute its cryptographic release hash.");
       return;
@@ -109,12 +118,18 @@ export default function Register() {
     setTxHash("");
 
     try {
-      // Execute registerRelease(bytes32 _hash, string _version, string _metadataURI)
-      const tx = await writeContract.registerRelease(
-        fileHash,
-        version.trim(),
-        metadataURI.trim()
-      );
+      const v = version.trim();
+      const uri = metadataURI.trim();
+      let tx;
+      if (signRelease) {
+        // 1) Maintainer signs the release digest off-chain (free, no gas)
+        const digest = releaseDigest(contractAddress, TARGET_CHAIN_ID, fileHash, v, uri);
+        const signature = await writeContract.runner.signMessage(ethers.getBytes(digest));
+        // 2) Submit; the contract recovers the signer with ECDSA and checks MAINTAINER_ROLE
+        tx = await writeContract.registerSignedRelease(fileHash, v, uri, signature);
+      } else {
+        tx = await writeContract.registerRelease(fileHash, v, uri);
+      }
 
       setTxState("pending");
       setTxHash(tx.hash);
@@ -270,6 +285,29 @@ export default function Register() {
             </div>
           </div>
 
+          {/* Signature Option */}
+          <div className="form-group">
+            <label style={{ display: "flex", alignItems: "flex-start", gap: "0.6rem", cursor: "pointer" }}>
+              <input
+                type="checkbox"
+                checked={signRelease}
+                onChange={(e) => setSignRelease(e.target.checked)}
+                disabled={txState === "pending" || txState === "awaiting"}
+                style={{ marginTop: "0.25rem" }}
+              />
+              <span>
+                <span className="form-label" style={{ display: "inline" }}>
+                  Sign this release with my key (ECDSA)
+                </span>
+                <div className="form-helper">
+                  MetaMask will ask you to sign the release digest before sending the transaction.
+                  The signature is stored on-chain so anyone can prove <em>who</em> authorized this
+                  build, not just that it was registered.
+                </div>
+              </span>
+            </label>
+          </div>
+
           {/* Transaction Summary Box */}
           {fileHash && (
             <div
@@ -309,7 +347,9 @@ export default function Register() {
 
           {txState === "awaiting" && (
             <Alert type="info" title="Signature Required">
-              Please inspect and confirm the transaction in your MetaMask wallet extension.
+              {signRelease
+                ? "Confirm in MetaMask: first sign the release digest, then confirm the transaction."
+                : "Please inspect and confirm the transaction in your MetaMask wallet extension."}
             </Alert>
           )}
 

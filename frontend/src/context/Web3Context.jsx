@@ -19,14 +19,19 @@ const SUPPORTED_NETWORKS = {
   },
   11155111: {
     name: "Sepolia Testnet",
-    rpcUrl: "https://rpc.sepolia.org",
+    rpcUrl: "https://ethereum-sepolia-rpc.publicnode.com",
   },
 };
+
+// The single network this deployment of the DApp targets (set VITE_CHAIN_ID=11155111 for Sepolia).
+export const TARGET_CHAIN_ID = Number(import.meta.env.VITE_CHAIN_ID || 31337);
+const TARGET_NETWORK = SUPPORTED_NETWORKS[TARGET_CHAIN_ID] || SUPPORTED_NETWORKS[31337];
+const READ_RPC_URL = import.meta.env.VITE_RPC_URL || TARGET_NETWORK.rpcUrl;
 
 export function Web3Provider({ children }) {
   const [account, setAccount] = useState(null);
   const [chainId, setChainId] = useState(null);
-  const [networkName, setNetworkName] = useState("Localhost");
+  const [networkName, setNetworkName] = useState(TARGET_NETWORK.name);
   const [isSupportedNetwork, setIsSupportedNetwork] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isMaintainer, setIsMaintainer] = useState(false);
@@ -39,20 +44,17 @@ export function Web3Provider({ children }) {
   // Determine contract address based on chain or custom
   const contractAddress =
     customAddress ||
-    (chainId && contractAddresses[chainId.toString()]) ||
+    contractAddresses[TARGET_CHAIN_ID.toString()] ||
     contractAddresses["default"] ||
     "0x5FbDB2315678afecb367f032d93F642f64180aa3";
 
-  // Initialize Read-Only Provider & Contract
+  // Initialize Read-Only Provider & Contract.
+  // Reads ALWAYS go directly to the target network's RPC — never through MetaMask —
+  // so verification works for visitors with no wallet, or a wallet on the wrong chain.
   useEffect(() => {
-    let provider;
-    if (window.ethereum) {
-      provider = new ethers.BrowserProvider(window.ethereum);
-    } else {
-      // Fallback for visitors without MetaMask
-      const defaultRpc = SUPPORTED_NETWORKS[31337].rpcUrl;
-      provider = new ethers.JsonRpcProvider(defaultRpc);
-    }
+    const provider = new ethers.JsonRpcProvider(READ_RPC_URL, TARGET_CHAIN_ID, {
+      staticNetwork: true,
+    });
 
     try {
       const contract = new ethers.Contract(contractAddress, ReleaseRegistryABI, provider);
@@ -128,13 +130,9 @@ export function Web3Provider({ children }) {
       const numericChainId = parseInt(hexChainId, 16);
       setChainId(numericChainId);
       const network = SUPPORTED_NETWORKS[numericChainId];
-      if (network) {
-        setNetworkName(network.name);
-        setIsSupportedNetwork(true);
-      } else {
-        setNetworkName(`Chain ID ${numericChainId}`);
-        setIsSupportedNetwork(false);
-      }
+      setNetworkName(network ? network.name : `Chain ID ${numericChainId}`);
+      // Writes must be signed on the same chain the registry lives on
+      setIsSupportedNetwork(numericChainId === TARGET_CHAIN_ID);
     };
 
     window.ethereum.on("accountsChanged", handleAccountsChanged);
@@ -203,7 +201,7 @@ export function Web3Provider({ children }) {
   };
 
   // Switch to Hardhat or Sepolia
-  const switchNetwork = async (targetChainId = 31337) => {
+  const switchNetwork = async (targetChainId = TARGET_CHAIN_ID) => {
     if (!window.ethereum) return;
     const hexChain = "0x" + targetChainId.toString(16);
 
