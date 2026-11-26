@@ -86,15 +86,31 @@ Exit codes: `0` authentic · `1` revoked · `2` unknown/tampered · `3` error. Y
 npx hardhat node                       # terminal 1
 npm run deploy:local                   # terminal 2
 npm run seed:local                     # creates demo/ files + registers them
+# frontend/.env → VITE_CHAIN_ID=31337, then: cd frontend && npm run dev
 ```
 
 `demo/app-v1.0.0.txt` verifies as **authentic (signed)**. `demo/app-v1.0.0-TAMPERED.txt` has one byte changed and shows as **unknown**. `demo/app-v0.9.0.txt` shows as **revoked**.
 
-## Deploying to Sepolia
+## Live Deployment (Sepolia)
 
-1. Copy `.env.example` → `.env` and fill in the RPC URL and deployer key (the account needs Sepolia ETH).
+| | |
+|---|---|
+| Contract | [`0x8c9e38C665bFaEA0622faC61cC57dbA6494A1196`](https://sepolia.etherscan.io/address/0x8c9e38C665bFaEA0622faC61cC57dbA6494A1196#code) (source verified on Etherscan) |
+| Network | Sepolia testnet (chain ID 11155111) |
+
+The frontend targets this deployment by default. Running `cd frontend && npm run dev` is enough to verify files against the live registry, with no wallet needed. To check a file from the terminal:
+
+```bash
+node scripts/verify-file.js demo/app-v1.0.0.txt --rpc https://ethereum-sepolia-rpc.publicnode.com
+```
+
+For **local development**, create `frontend/.env` containing `VITE_CHAIN_ID=31337` (see `frontend/.env.example`).
+
+### Redeploying
+
+1. Copy `.env.example` → `.env` and fill in the Sepolia RPC URL and deployer key (the account needs Sepolia ETH).
 2. `npm run deploy:sepolia` writes the address to `frontend/src/contracts/contractAddress.json`.
-3. Copy `frontend/.env.example` → `frontend/.env` with `VITE_CHAIN_ID=11155111`, then `npm run dev`.
+3. `npx hardhat verify --network sepolia <address>` publishes the source on Etherscan.
 
 The frontend reads from the target network's RPC **directly, not through MetaMask**. Verification therefore works for visitors with no wallet, or with a wallet on the wrong network. MetaMask is only used to sign registrations, revocations, and role changes.
 

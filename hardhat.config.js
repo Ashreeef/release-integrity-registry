@@ -1,5 +1,9 @@
 require("@nomicfoundation/hardhat-toolbox");
-require("dotenv").config();
+require("dotenv").config({ quiet: true });
+
+// MetaMask exports keys without "0x"; Hardhat requires it
+const rawKey = (process.env.DEPLOYER_PRIVATE_KEY || "").trim();
+const deployerKey = rawKey && !rawKey.startsWith("0x") ? `0x${rawKey}` : rawKey;
 
 /** @type import('hardhat/config').HardhatUserConfig */
 module.exports = {
@@ -17,9 +21,7 @@ module.exports = {
     },
     sepolia: {
       url: process.env.SEPOLIA_RPC_URL || "https://rpc.sepolia.org",
-      accounts: process.env.DEPLOYER_PRIVATE_KEY
-        ? [process.env.DEPLOYER_PRIVATE_KEY]
-        : [],
+      accounts: deployerKey ? [deployerKey] : [],
     },
   },
   etherscan: {

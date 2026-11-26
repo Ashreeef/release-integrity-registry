@@ -23,8 +23,9 @@ const SUPPORTED_NETWORKS = {
   },
 };
 
-// The single network this deployment of the DApp targets (set VITE_CHAIN_ID=11155111 for Sepolia).
-export const TARGET_CHAIN_ID = Number(import.meta.env.VITE_CHAIN_ID || 31337);
+// The single network this DApp targets. Defaults to the live Sepolia registry;
+// set VITE_CHAIN_ID=31337 in frontend/.env for local Hardhat development.
+export const TARGET_CHAIN_ID = Number(import.meta.env.VITE_CHAIN_ID || 11155111);
 const TARGET_NETWORK = SUPPORTED_NETWORKS[TARGET_CHAIN_ID] || SUPPORTED_NETWORKS[31337];
 const READ_RPC_URL = import.meta.env.VITE_RPC_URL || TARGET_NETWORK.rpcUrl;
 
