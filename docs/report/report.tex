@@ -1,871 +1,506 @@
 % ============================================================================
-%  Software Release Integrity Registry: Project Report
-%  Compile with pdfLaTeX (e.g. on Overleaf): pdflatex report.tex (run twice)
+%  Software Release Integrity Registry -- Project Report
 % ============================================================================
-\documentclass[11pt,a4paper]{article}
+\documentclass[conference,10pt]{IEEEtran}
 
-% ---------------------------------------------------------------- packages
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
-\usepackage{lmodern}
-\usepackage{microtype}
-\usepackage[a4paper,margin=2.5cm,headheight=14pt]{geometry}
-\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
-\usepackage{tabularx}
 \usepackage{array}
-\usepackage{enumitem}
-\usepackage{amsmath}
+\usepackage{tabularx}
+\usepackage{xcolor}
 \usepackage{listings}
-\usepackage{fancyhdr}
-\usepackage{caption}
 \usepackage{tikz}
-\usetikzlibrary{positioning,arrows.meta,fit,backgrounds,calc}
-\usepackage[colorlinks=true,linkcolor=accentblue,urlcolor=accentblue,citecolor=accentblue]{hyperref}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
 
 % ---------------------------------------------------------------- colors
 \definecolor{navy}{HTML}{0B1424}
 \definecolor{slate}{HTML}{64748B}
 \definecolor{lightbg}{HTML}{F1F5F9}
-\definecolor{okgreen}{HTML}{10B981}
+\definecolor{okgreen}{HTML}{0E9F6E}
 \definecolor{badred}{HTML}{E11D48}
 \definecolor{warnamber}{HTML}{D97706}
-\definecolor{accentblue}{HTML}{0369A1}
 \definecolor{sigviolet}{HTML}{7C3AED}
 
-% ---------------------------------------------------------------- project facts
-\newcommand{\projtitle}{Software Release Integrity Registry}
-\newcommand{\contractaddr}{0x8c9e38C665bFaEA0622faC61cC57dbA6494A1196}
 \newcommand{\code}[1]{\texttt{#1}}
-\newcommand{\contractlink}{\href{https://sepolia.etherscan.io/address/0x8c9e38C665bFaEA0622faC61cC57dbA6494A1196\#code}{\code{\contractaddr}}}
-
-% ---------------------------------------------------------------- layout
-\setlength{\parskip}{0.45em}
-\setlength{\parindent}{0pt}
-\setlist{itemsep=0.15em,topsep=0.3em}
-\captionsetup{font=small,labelfont=bf}
-\renewcommand{\arraystretch}{1.25}
+\newcommand{\yes}{\textcolor{okgreen}{$\checkmark$}}
+\newcommand{\no}{\textcolor{badred}{$\times$}}
+\newcommand{\partl}{\textcolor{warnamber}{$\circ$}}
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
 
-\pagestyle{fancy}
-\fancyhf{}
-\fancyhead[L]{\small\textcolor{slate}{\projtitle}}
-\fancyhead[R]{\small\textcolor{slate}{Intro to Blockchain}}
-\fancyfoot[C]{\small\thepage}
-\renewcommand{\headrulewidth}{0.4pt}
-
-% ---------------------------------------------------------------- code listings
+% ---------------------------------------------------------------- listings
 \lstdefinelanguage{Solidity}{
-  morekeywords={pragma,solidity,contract,is,function,struct,mapping,returns,return,
-    external,public,private,internal,view,pure,memory,calldata,storage,require,emit,
-    event,indexed,import,constant,if,for,new,bytes32,bytes,string,address,uint256,
-    bool,true,false,constructor},
-  sensitive=true,
-  morecomment=[l]{//},
-  morecomment=[s]{/*}{*/},
-  morestring=[b]"
+  morekeywords={function,struct,mapping,returns,return,external,public,private,view,
+    memory,calldata,require,emit,event,indexed,bytes32,bytes,string,address,uint256,bool},
+  sensitive=true, morecomment=[l]{//}, morestring=[b]"
 }
-\lstdefinelanguage{JS}{
-  morekeywords={const,let,async,await,function,return,export,import,from,new,if,else,try,catch,null},
-  sensitive=true,
-  morecomment=[l]{//},
-  morecomment=[s]{/*}{*/},
-  morestring=[b]",
-  morestring=[b]'
-}
-\lstset{
-  basicstyle=\ttfamily\footnotesize,
-  keywordstyle=\color{sigviolet}\bfseries,
-  commentstyle=\color{slate}\itshape,
-  stringstyle=\color{okgreen!70!black},
-  backgroundcolor=\color{lightbg},
-  frame=single,
-  rulecolor=\color{lightbg},
-  framesep=6pt,
-  xleftmargin=6pt,
-  xrightmargin=6pt,
-  breaklines=true,
-  columns=fullflexible,
-  keepspaces=true,
-  showstringspaces=false,
-  aboveskip=0.8em,
-  belowskip=0.6em
-}
+\lstset{basicstyle=\ttfamily\scriptsize, keywordstyle=\color{sigviolet}\bfseries,
+  commentstyle=\color{slate}\itshape, stringstyle=\color{okgreen!70!black},
+  backgroundcolor=\color{lightbg}, frame=none, breaklines=true, columns=fullflexible,
+  keepspaces=true, showstringspaces=false, aboveskip=4pt, belowskip=2pt,
+  xleftmargin=2pt, xrightmargin=2pt}
 
-% ---------------------------------------------------------------- tikz styles
+% ---------------------------------------------------------------- tikz
 \tikzset{
-  box/.style={draw=slate,rounded corners=3pt,fill=lightbg,align=center,
-    inner sep=6pt,font=\small},
-  darkbox/.style={draw=navy,rounded corners=3pt,fill=navy,text=white,align=center,
-    inner sep=6pt,font=\small},
-  chip/.style={draw=slate!60,rounded corners=2pt,fill=white,font=\scriptsize\ttfamily,
-    inner sep=3pt},
-  arr/.style={-{Stealth[length=2.2mm]},thick},
-  lbl/.style={font=\scriptsize,align=center}
+  box/.style={draw=slate,rounded corners=2pt,fill=lightbg,align=center,inner sep=4pt,font=\footnotesize},
+  dark/.style={draw=navy,rounded corners=2pt,fill=navy,text=white,align=center,inner sep=4pt,font=\footnotesize},
+  arr/.style={-{Stealth[length=2mm]},thick},
+  lbl/.style={font=\scriptsize,align=center,inner sep=1pt}
 }
 
-% ============================================================================
 \begin{document}
 
-% ---------------------------------------------------------------- title page
-\begin{titlepage}
-  \thispagestyle{empty}
-  \vspace*{1.5cm}
-  {\color{slate}\large Intro to Blockchain \,\textbar\, Project Report\par}
-  \vspace{0.6cm}
-  {\color{navy}\fontsize{30}{36}\selectfont\bfseries Software Release\\[2pt] Integrity Registry\par}
-  \vspace{0.5cm}
-  {\Large\color{slate} Tamper-evident software distribution on an\\ append-only blockchain registry\par}
-  \vspace{1.2cm}
-  {\color{okgreen}\rule{2.5cm}{2pt}}\par
-  \vspace{0.8cm}
-  \begin{tabular}{@{}ll@{}}
-    \textbf{Team}      & Ashref Abderrahmane Berbaoui \\
-                       & Ahmed Yassine Gasmi \\
-                       & Hamza Abderaouf Khentache \\[6pt]
-    \textbf{Network}   & Ethereum Sepolia testnet (chain ID 11155111) \\
-    \textbf{Contract}  & \contractlink \\
-    \textbf{Source}    & \url{https://github.com/Ashreeef/release-integrity-registry} \\
-    \textbf{Date}      & November 2026 \\
-  \end{tabular}
-  \vfill
-  \begin{minipage}{\textwidth}
-    \small\color{slate}
-    \textbf{Abstract.} Software is usually distributed with a checksum published next to the
-    download link. Because the file and its checksum are served by the same host, an attacker
-    who compromises that host can replace both, and every user check still passes. We present a
-    decentralized application that moves release checksums to an independent, append-only
-    registry on Ethereum. Maintainers holding an on-chain role register the keccak-256 hash of
-    each release, optionally together with an ECDSA signature that proves who approved it.
-    Anyone can verify a downloaded file in the browser or from the command line through a free,
-    read-only call, with no wallet, account, or gas. Compromised releases are revoked by flag,
-    never deleted. The smart contract is covered by 27 unit tests, deployed on Sepolia, and
-    source-verified on Etherscan.
-  \end{minipage}
-\end{titlepage}
+\title{A Blockchain-Backed Integrity Registry\\ for Software Releases}
 
-\tableofcontents
-\clearpage
+\author{
+\IEEEauthorblockN{Ashref Abderrahmane Berbaoui}
+\IEEEauthorblockA{Intro to Blockchain\\ Course Project}
+\and
+\IEEEauthorblockN{Ahmed Yassine Gasmi}
+\IEEEauthorblockA{Intro to Blockchain\\ Course Project}
+\and
+\IEEEauthorblockN{Hamza Abderaouf Khentache}
+\IEEEauthorblockA{Intro to Blockchain\\ Course Project}
+}
+
+\maketitle
+
+% ============================================================================
+\begin{abstract}
+Software is routinely distributed with a checksum published next to the download link. Because
+the file and its checksum are served by the same host, an attacker who compromises that host can
+replace both, and every user check still passes. We present a decentralized application that moves
+release checksums to an independent, append-only registry implemented as an Ethereum smart
+contract. Maintainers holding an on-chain role register the keccak-256 hash of each release,
+optionally with an ECDSA signature proving who approved it; compromised releases are revoked by
+flag, never deleted. Anyone can verify a downloaded file in the browser or from the command line
+through a free, read-only call, with no wallet and no gas. We deployed the system on the Sepolia
+testnet and evaluated it: the contract reaches 100\,\% statement and branch coverage over 27 tests,
+1000 out of 1000 single-bit modifications were detected, verification takes a median of 145\,ms at
+zero cost, and registering a release costs 172\,k--248\,k gas. The evaluation also exposed a
+concrete bottleneck: hashing keccak-256 in JavaScript is about 80$\times$ slower than native
+SHA-256.
+\end{abstract}
+
+\begin{IEEEkeywords}
+software supply chain, integrity verification, smart contracts, Ethereum, digital signatures
+\end{IEEEkeywords}
 
 % ============================================================================
 \section{Introduction}
 
-\subsection{The problem: a single point of compromise}
+Publishing a cryptographic hash beside a download lets users detect a corrupted or modified file.
+Its protection is weaker than it looks: the download page and the hash are usually hosted together,
+so an attacker controlling the host can replace the binary, recompute its hash, and publish the new
+value in the same place. The user's check then passes on a malicious file. In 2016 attackers broke
+into the Linux Mint website and pointed its download link to a backdoored ISO~\cite{mint}. In
+2021, by contrast, the compromise of Codecov's uploader script was discovered precisely because a
+customer compared it against a checksum hosted \emph{elsewhere}~\cite{codecov}: the reference value
+survived because it lived on a different system.
 
-Publishing a cryptographic hash next to a download lets users detect a corrupted or modified
-file. The protection is weaker than it looks. The download page and the hash are usually hosted
-together, so an attacker who controls the host can replace the binary, recompute its hash, and
-publish the new hash in the same place. A user who follows the instructions sees a matching
-checksum on a malicious file (Figure~\ref{fig:problem}a). Real software supply-chain incidents
-have followed this pattern: once the distribution point is compromised, the integrity check
-offers no protection.
+The root cause is a \emph{single point of compromise}: the trusted reference value and the artifact
+it protects share one host. Our system separates them. Files stay on ordinary download servers, but
+the trusted hash lives on an independent, append-only ledger that the publisher does not control:
+a public blockchain. To fool a verifier, an attacker must now also rewrite the chain or steal a
+maintainer's key.
 
-The root cause is that the reference value (the trusted hash) and the thing being checked (the
-file) share a \emph{single point of compromise}.
+\textbf{Contributions.} (i)~An append-only release registry contract with role-based access
+control, revocation without deletion, and an event-based audit log. (ii)~Replay-safe signed
+releases that separate \emph{who authorized} a release from \emph{who submitted} it.
+(iii)~Three independent verification paths: a web app, a 90-line command-line verifier, and a
+block explorer. (iv)~A reproducible evaluation of correctness, tamper detection, cost and latency
+on a live testnet.
 
-\subsection{Our approach}
-
-We separate the two. The download server keeps serving files, but the trusted hash lives on an
-independent, append-only ledger that no single party controls: an Ethereum smart contract.
-The user hashes the downloaded file locally and compares it with the on-chain record
-(Figure~\ref{fig:problem}b). Compromising the download server is no longer enough. To fool a
-verifier, an attacker must also rewrite the blockchain or steal a maintainer's key, both far
-harder and both visible to everyone.
-
-\begin{figure}[ht]
-\centering
-\begin{tikzpicture}[node distance=6mm]
-  % ---- (a) before
-  \node[box,minimum width=3.6cm,minimum height=2.3cm] (srvA) {};
-  \node[font=\small\bfseries,anchor=north] at (srvA.north) {Download server};
-  \node[chip] (fA) at ($(srvA.center)+(0,0.05)$) {app-v2.0.zip};
-  \node[chip,below=2mm of fA] (hA) {sha256: 9f2c...};
-  \node[darkbox,fill=badred,draw=badred,left=1.1cm of srvA] (attA) {Attacker};
-  \draw[arr,badred] (attA) -- node[lbl,above,text=badred]{replaces\\both} (srvA);
-  \node[box,below=7mm of srvA,text width=3.8cm] (userA) {User checks \code{hash(file)}\\[1pt]
-        \textcolor{badred}{\bfseries passes on a malicious file}};
-  \draw[arr] (srvA) -- (userA);
-  \node[font=\small\bfseries,above=3mm of srvA] {(a) Hash next to the file};
-
-  % ---- (b) after
-  \node[box,minimum width=3.0cm,minimum height=1.6cm,right=1.6cm of srvA] (srvB) {};
-  \node[font=\small\bfseries,anchor=north] at (srvB.north) {Download server};
-  \node[chip] at ($(srvB.center)+(0,-0.15)$) {app-v2.0.zip};
-  \node[darkbox,right=6mm of srvB,minimum height=1.6cm,text width=2.6cm] (chainB)
-        {\bfseries Blockchain registry\\[2pt]\scriptsize append-only\\ trusted hash};
-  \node[darkbox,fill=badred,draw=badred,above=6mm of srvB] (attB) {Attacker};
-  \draw[arr,badred] (attB) -- node[lbl,right,text=badred]{replaces file only} (srvB);
-  \node[box,text width=5.2cm] (userB) at ($(srvB.south)!0.5!(chainB.south)+(0,-1.2)$)
-        {User compares the local hash with the on-chain hash:
-         \textcolor{okgreen!70!black}{\bfseries mismatch detected}};
-  \draw[arr] (srvB) -- (srvB |- userB.north);
-  \draw[arr,okgreen!70!black] (chainB) -- (chainB |- userB.north);
-  \node[font=\small\bfseries] at ($(chainB.north)+(0,0.9)$) {(b) Our design};
-\end{tikzpicture}
-\caption{The single point of compromise (a), and how an independent registry removes it (b).}
-\label{fig:problem}
-\end{figure}
-
-\subsection{Contributions}
-
-\begin{itemize}
-  \item An \textbf{append-only release registry} (\code{ReleaseRegistry.sol}) with real
-        role-based access control, revocation by flag, duplicate protection, and an event-based
-        public audit log.
-  \item \textbf{Signed releases}: maintainers sign a replay-safe release digest off-chain;
-        the contract recovers the signer with ECDSA and checks the signer's role. Anyone,
-        including a CI bot, can submit the signed release.
-  \item A \textbf{React DApp} with four main pages (Verify, Register, History, Admin). Files are
-        hashed in the browser and verification needs no wallet.
-  \item An \textbf{independent command-line verifier} that needs only a public RPC node, so users
-        do not have to trust our website either.
-  \item A \textbf{tested and deployed} system: 27 unit tests, a live Sepolia deployment, and
-        Etherscan source verification.
-\end{itemize}
-
-\subsection{Reading guide}
-
-Sections~\ref{sec:background}--\ref{sec:requirements} give the background and requirements.
-Sections~\ref{sec:architecture}--\ref{sec:frontend} describe the design and implementation.
-Section~\ref{sec:security} analyses security, Section~\ref{sec:testing} testing, and
-Section~\ref{sec:deployment} deployment and costs. Section~\ref{sec:discussion} discusses
-trade-offs and limitations. Appendix~\ref{app:run} explains how to run the project.
+\textbf{Availability.} The contract is live on Sepolia at
+\href{https://sepolia.etherscan.io/address/0x8c9e38C665bFaEA0622faC61cC57dbA6494A1196\#code}{\code{0x8c9e38C6...4A1196}},
+with verified source; code, tests and benchmarks are at
+\url{https://github.com/Ashreeef/release-integrity-registry}.
 
 % ============================================================================
-\section{Background}
-\label{sec:background}
+\section{Why a Blockchain?}
+\label{sec:why}
 
-\paragraph{Cryptographic hash functions.}
-A hash function maps input of any length to a fixed-size digest. For integrity checking we rely
-on \emph{second-preimage resistance}: given a file $F$, it is infeasible to find a different
-file $F'$ with $H(F') = H(F)$. Changing even a single bit of a file therefore changes its digest
-completely. The digest acts as a fingerprint, or \emph{content address}, of the file. We use
-keccak-256, the hash function native to the Ethereum Virtual Machine (EVM), which produces a
-32-byte (\code{bytes32}) digest.
+A blockchain is justified only if the problem needs data that is \emph{shared, append-only, and
+not controlled by a single trusted party}~\cite{wust}. Our problem fits each condition: publishers,
+mirrors and users do not trust one another; release history must never be rewritten; and the
+point of the design is that no single operator, including the publisher, can alter the reference
+values. Table~\ref{tab:why} compares our design with the alternatives.
 
-\paragraph{Digital signatures.}
-A hash proves \emph{integrity} (the file did not change) but not \emph{authenticity} (who
-approved it). Ethereum accounts are ECDSA key pairs on the secp256k1 curve. A signature over a
-message lets anyone \emph{recover} the signer's address from the message and the signature
-alone. Wallets sign arbitrary data using the EIP-191 ``personal message'' format, which prefixes
-the data with \code{"\textbackslash x19Ethereum Signed Message:\textbackslash n32"} so a signed
-message can never be mistaken for a transaction.
-
-\paragraph{Smart contracts and blockchain properties.}
-A smart contract is a program whose code and state live on the blockchain. State changes happen
-only through transactions signed by an account and are executed identically by every node. Once
-included in a block, data is practically immutable and publicly readable. Reading state through
-a \code{view} function is a local call on any node: it costs no gas and requires no account.
-This asymmetry, with paid and signed writes but free and anonymous reads, is the foundation of
-our design.
-
-\paragraph{Role-based access control.}
-OpenZeppelin's \code{AccessControl} contract associates named roles (\code{bytes32} identifiers)
-with accounts. Each role has an admin role that may grant and revoke it. Functions guarded with
-\code{onlyRole(ROLE)} revert for any caller without that role. This is a richer model than a
-single \code{owner} address: multiple maintainers can act independently, and a maintainer can be
-removed without redeploying the contract.
-
-% ============================================================================
-\section{Requirements and Threat Model}
-\label{sec:requirements}
-
-\subsection{Functional requirements}
-
-Table~\ref{tab:requirements} maps each feature in the project specification to its
-implementation and to the evidence that it works.
-
-\begin{table}[ht]
-\centering\small
-\begin{tabularx}{\textwidth}{@{}p{3.6cm}LL@{}}
+\begin{table}[t]
+\caption{Approaches to publishing trusted release hashes.}
+\label{tab:why}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccc@{}}
 \toprule
-\textbf{Required feature} & \textbf{Implementation} & \textbf{Evidence} \\
+ & \textbf{Survives} & \textbf{Append-} & \textbf{No trusted} & \textbf{Visible} \\
+\textbf{Approach} & \textbf{host breach} & \textbf{only} & \textbf{operator} & \textbf{revocation} \\
 \midrule
-Release registration (version, hash, author, date)
-  & \code{registerRelease} / \code{registerSignedRelease}; author and timestamp set by the contract
-  & Registration tests; live releases on Sepolia (Table~\ref{tab:onchain}) \\
-Verification tool that hashes an uploaded file
-  & Verify page (in-browser keccak-256, drag and drop) and \code{verify-file.js} CLI
-  & Demo: original file reports \emph{Authentic}, 1-byte-modified copy reports \emph{Failed} \\
-Maintainer roles
-  & OpenZeppelin \code{AccessControl}: \code{DEFAULT\_ADMIN\_ROLE}, \code{MAINTAINER\_ROLE}; Admin page
-  & Access-control tests (non-admin grant/revoke reverts) \\
-Revocation of compromised releases
-  & \code{revokeRelease} sets a flag and reason; the record is kept
-  & Revocation tests; \code{v0.9.0} and \code{v2.0.0} revoked on Sepolia \\
-Optional signature metadata
-  & ECDSA-signed releases with a replay-safe digest; checked on-chain, in the browser and in the CLI
-  & Seven signed-release tests \\
+Hash on download page          & \no    & \no    & \no    & \no \\
+GPG-signed checksum file       & \yes   & \no    & \partl & \partl \\
+Transparency log (Sigstore)~\cite{sigstore} & \yes & \yes & \partl & \partl \\
+\textbf{Public blockchain (ours)} & \yes & \yes & \yes$^{*}$ & \yes \\
 \bottomrule
-\end{tabularx}
-\caption{Requirements traceability.}
-\label{tab:requirements}
+\multicolumn{5}{@{}l@{}}{\scriptsize $^{*}$On a permissionless network; Sepolia's validator set is permissioned (Sec.~\ref{sec:limits}).}
+\end{tabular}
 \end{table}
 
-\subsection{Threat model}
+GPG signatures protect against host compromise but require distributing public keys out of band,
+and revocation certificates propagate poorly. Transparency logs such as Certificate
+Transparency~\cite{ct} and Sigstore's Rekor~\cite{sigstore} are append-only Merkle logs, but each
+log is run by one operator and relies on external monitors to detect misbehaviour. A public
+blockchain provides the append-only log, ordering, and global visibility through consensus among
+many independent validators, and adds programmable rules: our contract itself enforces who may
+publish and that nothing is ever deleted. The costs are transaction fees and confirmation latency,
+which we quantify in Section~\ref{sec:eval}.
 
-\paragraph{Assets.} The integrity of distributed release files, and the authenticity of the
+% ============================================================================
+\section{Threat Model}
+\label{sec:threat}
+
+\textbf{Assets.} The integrity of distributed release files, and the authenticity of the
 statement ``maintainer $M$ approved release $R$''.
 
-\paragraph{Adversary.} We consider an attacker who can:
-\begin{enumerate}[label=(A\arabic*)]
-  \item fully compromise the download server: replace files and any hash published there;
-  \item tamper with files in transit or on mirrors;
-  \item send arbitrary transactions to the contract from accounts they control;
-  \item observe all public data, including past signatures stored on-chain;
-  \item compromise the website that hosts our frontend.
-\end{enumerate}
+\textbf{Adversary.} The attacker can: (A1)~fully control the download server, replacing files and
+any hash shown there; (A2)~modify files in transit or on mirrors; (A3)~send arbitrary transactions
+to the contract; (A4)~read all public data, including past signatures; (A5)~compromise the website
+hosting our frontend.
 
-\paragraph{Assumptions.} The attacker cannot break keccak-256 or ECDSA, cannot rewrite finalized
-blocks of the underlying chain, and does not hold the admin's or a maintainer's private key.
-Key theft is discussed separately in Section~\ref{sec:security}.
+\textbf{Assumptions.} keccak-256 is second-preimage resistant, ECDSA on secp256k1 is unforgeable,
+finalized blocks cannot be reverted, and the admin and maintainer keys are not compromised (key
+theft is discussed in Section~\ref{sec:limits}).
 
-\paragraph{Security goals.}
-\begin{enumerate}[label=(G\arabic*)]
-  \item A file that differs from a registered release is never reported as authentic.
-  \item Only authorized maintainers can add or revoke releases.
-  \item Release history cannot be edited or erased, only extended.
-  \item Verification is possible without trusting the download server or our website.
-\end{enumerate}
+\textbf{Goals.} (G1)~A file differing from a registered release is never reported authentic.
+(G2)~Only authorized maintainers can add or revoke releases. (G3)~History can be extended but never
+edited or erased. (G4)~Verification requires trusting neither the download server nor our website.
+Table~\ref{tab:attacks} (Section~\ref{sec:eval}) maps each attack to the mechanism that defeats it.
 
 % ============================================================================
-\section{System Architecture}
-\label{sec:architecture}
+\section{System Design}
+\label{sec:design}
 
-The system has three parts: a Solidity smart contract on Sepolia, a React single-page
-application, and a standalone command-line verifier (Figure~\ref{fig:architecture}).
+\subsection{Platform and Consensus}
 
-\begin{figure}[ht]
+We build on \textbf{Ethereum}, for three reasons. First, its general-purpose virtual machine lets
+the access-control and append-only rules live in the contract rather than in an operator's
+discretion; Bitcoin could anchor hashes in \code{OP\_RETURN} outputs but could not enforce roles or
+revocation. Second, audited libraries exist for exactly what we need (OpenZeppelin
+\code{AccessControl} and \code{ECDSA}~\cite{oz}). Third, users already have the tooling: MetaMask
+for maintainers, and any public RPC node or block explorer for verifiers.
+
+Ethereum reaches consensus with \textbf{proof of stake} (Gasper: LMD-GHOST fork choice with Casper
+FFG finality~\cite{gasper}). A block is proposed every 12\,s slot, and a block becomes
+\emph{finalized}, i.e.\ reverting it would require destroying at least one third of all staked ether,
+after two epochs (64 slots). We chose a \emph{public} chain over a permissioned one such as
+Hyperledger Fabric deliberately: if the publisher ran the network, it would again be the single
+point of compromise we are trying to remove. Development used a local Hardhat network; the
+deployment uses the \textbf{Sepolia} testnet (chain ID 11155111), which runs the same protocol
+and EVM as mainnet without real-money fees.
+
+\subsection{On-Chain versus Off-Chain}
+
+Storage on Ethereum is expensive and public, so we put on-chain only what must be tamper-proof
+and globally agreed, and everything else off-chain (Fig.~\ref{fig:arch}).
+
+\textbf{On-chain:} the file hash, version label, author address, timestamp, optional metadata URI,
+revocation flag and reason, optional signature; and the \code{ReleaseRegistered} and
+\code{ReleaseRevoked} events, which form a public audit log anyone can replay.
+
+\textbf{Off-chain:} the release files themselves (any server or mirror), file hashing (in the
+user's browser or CLI, so files are never uploaded), long metadata such as changelogs (IPFS, with
+only the content identifier stored on-chain, so it stays tamper-evident), key custody (MetaMask),
+and the user interfaces.
+
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+  % lanes
+  \fill[lightbg!60] (-1.3,0.55) rectangle (16.3,3.35);
+  \fill[navy!8]     (-1.3,-2.75) rectangle (16.3,-0.35);
+  \node[rotate=90,font=\footnotesize\bfseries,text=slate] at (-0.9,1.95) {OFF-CHAIN};
+  \node[rotate=90,font=\footnotesize\bfseries,text=navy]  at (-0.9,-1.55) {ON-CHAIN};
+  % off-chain nodes
+  \node[box,text width=2.7cm] (maint) at (1.6,1.95) {\textbf{Maintainer}\\ MetaMask holds key\\ signs digest};
+  \node[box,text width=2.7cm] (dapp)  at (5.9,1.95) {\textbf{React DApp}\\ keccak-256 in browser\\ Verify / Register / History / Admin};
+  \node[box,text width=2.7cm,draw=sigviolet] (cli) at (10.2,1.95) {\textbf{CLI verifier}\\ \code{verify-file.js}\\ any public RPC};
+  \node[box,text width=2.7cm,draw=badred] (mirror) at (14.4,1.95) {\textbf{Download mirror}\\ untrusted\\ + IPFS metadata};
+  % on-chain node
+  \node[dark,text width=14.6cm,minimum height=1.9cm] (sc) at (7.7,-1.55)
+    {\textbf{ReleaseRegistry.sol} \quad (Sepolia testnet, proof of stake)\\[3pt]
+     \textbf{State:} hash $\mapsto$ \{version, author, timestamp, metadataURI, revoked, reason, signature\}\\[1pt]
+     \textbf{Roles:} admin, maintainer \qquad \textbf{Events:} ReleaseRegistered, ReleaseRevoked};
+  % arrows
+  \draw[arr,sigviolet] (maint.south) -- node[lbl,right]{signed tx\\ (gas)} (maint.south |- sc.north);
+  \draw[arr,okgreen]   (dapp.south)  -- node[lbl,right]{\code{view} call\\ (free)} (dapp.south |- sc.north);
+  \draw[arr,okgreen]   (cli.south)   -- node[lbl,right]{\code{view} call\\ (free)} (cli.south |- sc.north);
+  \draw[arr,badred,dashed] (mirror.west) -- node[lbl,above]{file bytes} (cli.east);
+  \draw[arr,badred,dashed] (mirror.north) to[out=150,in=30] node[lbl,above]{file bytes} (dapp.north);
+\end{tikzpicture}}
+\caption{Architecture. Only hashes, labels, flags and signatures go on-chain; files, hashing and
+metadata stay off-chain. Green paths are free anonymous reads; violet paths are signed writes;
+red paths carry untrusted data.}
+\label{fig:arch}
+\end{figure*}
+
+\subsection{Smart Contract}
+
+Each release is a struct in a \code{mapping(bytes32 => Release)} keyed by its file hash, plus an
+array preserving registration order. A zero timestamp means ``unknown''. Table~\ref{tab:api} lists
+the interface with measured gas costs.
+
+\begin{table}[t]
+\caption{Contract interface and measured gas.}
+\label{tab:api}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\columnwidth}{@{}Lp{1.3cm}r@{}}
+\toprule
+\textbf{Function} & \textbf{Access} & \textbf{Gas} \\
+\midrule
+\code{registerRelease(h, v, uri)} & maintainer & 172\,443 \\
+\quad with a 66-char IPFS URI     &            & 243\,031 \\
+\code{registerSignedRelease(h, v, uri, sig)} & anyone$^{\dagger}$ & 248\,214 \\
+\code{revokeRelease(h, reason)}   & maintainer & 75\,107 \\
+\code{grantRole} / \code{revokeRole} & admin   & 51\,500 / 29\,514 \\
+\code{verifyRelease(h)}, \code{getReleasesPaginated} & anyone & 0 (view) \\
+Deployment                        & --         & 1\,973\,590 \\
+\bottomrule
+\multicolumn{3}{@{}l@{}}{\scriptsize $^{\dagger}$The \emph{signer} must hold \code{MAINTAINER\_ROLE}.}
+\end{tabularx}
+\end{table}
+
+\textbf{Roles.} We use OpenZeppelin \code{AccessControl} rather than a single owner:
+\code{DEFAULT\_ADMIN\_ROLE} grants and removes maintainers; \code{MAINTAINER\_ROLE} registers and
+revokes releases. Several maintainers can act independently, and one can be removed without
+redeploying.
+
+\textbf{Append-only by construction.} There is no update or delete function. The only mutation of
+an existing record is \code{revokeRelease}, which sets a one-way flag and a reason and leaves every
+other field intact. A second registration of the same hash reverts, so a label or author can never
+be overwritten. Input validation rejects zero hashes, empty versions and empty revocation reasons.
+
+\textbf{Hash scheme.} Files are hashed with keccak-256 over their raw bytes, the EVM's native hash.
+Note that Ethereum's keccak-256 predates and differs (in padding) from NIST SHA3-256~\cite{fips202};
+the browser, the CLI and the contract must therefore all use the same keccak implementation, or
+genuine files would appear tampered.
+
+\subsection{Signed Releases}
+
+A hash proves \emph{integrity}; a signature proves \emph{authenticity}. A maintainer signs, off-chain
+and for free, the digest
+\[
+d = \mathrm{keccak256}(\mathrm{abi.encode}(\mathit{contract}, \mathit{chainId}, h, \mathit{version}, \mathit{uri}))
+\]
+using EIP-191 personal signing~\cite{eip191}. Anyone, such as a CI pipeline that holds no key, can
+submit it:
+
+\begin{lstlisting}[language=Solidity]
+function registerSignedRelease(bytes32 h, string calldata v,
+    string calldata uri, bytes calldata sig) external {
+  bytes32 d = MessageHashUtils.toEthSignedMessageHash(
+                releaseDigest(h, v, uri));
+  address signer = ECDSA.recover(d, sig);
+  require(hasRole(MAINTAINER_ROLE, signer), "Signer is not a maintainer");
+  _register(h, v, uri, signer, sig);  // author = signer
+}
+\end{lstlisting}
+
+Binding the contract address and chain ID prevents replay on another deployment; binding the
+version and URI prevents a relayer from relabeling a signed build (for example passing
+\code{v0.9} off as \code{v2.0}): any change to them recovers an unrelated address and the call
+reverts. OpenZeppelin's \code{recover} also rejects malleable (high-$s$) signatures. The signature
+is stored, so verifiers recompute $d$ and recover the signer \emph{locally} instead of trusting the
+contract's word.
+
+% ============================================================================
+\section{Implementation}
+\label{sec:impl}
+
+\textbf{Contract.} Solidity 0.8.24 (checked arithmetic), OpenZeppelin 5.6, optimizer enabled, Cancun
+EVM target (required by OpenZeppelin's use of \code{mcopy}). Both registration paths share one
+private \code{\_register} function, so validation lives in exactly one place. Source verified on
+Etherscan.
+
+\textbf{Web application.} React, Vite and ethers.js v6. \emph{Verify} (public) hashes a dropped file
+locally and shows one of three states: Authentic (with version, author, date and signature status),
+Integrity check failed, or Revoked (with the reason). \emph{Register} (maintainers) offers signing by
+default and warns before a duplicate. \emph{History} lists all releases with filters and revocation;
+\emph{Admin} manages roles.
+
+\textbf{Integration lessons.} Three bugs surfaced only against a real network. (1)~Reads initially
+went through MetaMask, so a visitor whose wallet was on another chain could not verify; all reads
+now use a dedicated provider for the target chain. (2)~Role checks ran once at connection time and
+went stale after a network switch; they are now re-run on every account or chain change.
+(3)~Public RPC endpoints are load-balanced, so a read right after a confirmed write could reach a
+node one block behind and show the old state; the app now pins reads to at least the block of the
+user's last write.
+
+\textbf{CLI verifier.} \code{verify-file.js} re-implements hashing and signature recovery in about
+90 lines and needs only an RPC URL. It returns exit code 0 (authentic), 1 (revoked), 2 (unknown or
+tampered) or 3 (error), so it can gate an installer or a CI job. If our website were compromised
+(A5), users could still verify with it or with a block explorer.
+
+% ============================================================================
+\section{Evaluation}
+\label{sec:eval}
+
+All numbers are reproducible with \code{npx hardhat test}, \code{npx hardhat coverage} and
+\code{npx hardhat run scripts/benchmark.js} (Node.js~24, Windows~11 laptop).
+
+\subsection{Correctness}
+
+The 27 unit tests (Hardhat, Mocha, Chai) cover registration (5), revocation (5), verification (2),
+pagination (5), signed releases (7) and access control (3), including every revert path: duplicate
+hash, unauthorized caller, zero hash, empty version or reason, double revocation, non-maintainer
+signer, relabeled version and malformed signature. \textbf{Coverage is 100\,\% of statements,
+branches, functions and lines} of \code{ReleaseRegistry.sol}. End to end, on a local node and on
+Sepolia, we ran the full flow: register a signed release, verify the original (Authentic), verify a
+copy with one modified byte (Integrity check failed), revoke, and verify again (Revoked).
+
+\subsection{Tamper Detection}
+
+We generated 1000 random 64\,KiB files, flipped one random bit in each, and compared digests.
+\textbf{All 1000 modifications were detected.} The number of digest bits that changed averaged
+127.7 of 256 (49.9\,\%, range 105--150), matching the ideal avalanche behaviour of 50\,\%: a single
+flipped bit produces an unrelated fingerprint, so there is no ``almost matching'' file.
+
+\subsection{Cost}
+
+Table~\ref{tab:api} gives measured gas. Verification, the operation every user performs, costs
+nothing. A registration costs 172\,k gas, or about 0.0017\,ETH at 10\,gwei; signing adds 76\,k gas,
+mostly to store the 65-byte signature, and an IPFS URI adds 71\,k. Strings dominate storage cost,
+which justifies keeping changelogs off-chain. Deploying and running all our Sepolia demos (eight
+transactions) cost 0.019 test ETH in total.
+
+\subsection{Performance}
+
+\textbf{Verification latency.} Over 30 \code{verifyRelease} calls to a public Sepolia node, latency
+was 145\,ms median, 176\,ms at the 90th percentile and 314\,ms maximum.
+
+\textbf{Write latency and finality.} The measured block time was 13.4\,s over the last 100 blocks,
+so a registration appears within one or two blocks. The finalized checkpoint trailed the head by 82
+blocks (18.6\,min). A release is therefore visible almost immediately but irreversible only after
+roughly a quarter of an hour, which is acceptable for releases that are published, not traded.
+
+\textbf{Hashing throughput.} Fig.~\ref{fig:hash} shows the main bottleneck we found. Our
+keccak-256, computed in pure JavaScript by ethers.js, runs at 9--13\,MB/s, whereas native SHA-256
+reaches 0.8--1.2\,GB/s, roughly 80$\times$ faster. A 50\,MB release takes 5.6\,s to hash, acceptable
+for typical artifacts but slow for multi-gigabyte images. Section~\ref{sec:limits} discusses the fix.
+
+\begin{figure}[t]
 \centering
 \begin{tikzpicture}
-  \node[box,text width=2.1cm] (visitor) at (0,1.2)  {\bfseries Visitor\\\scriptsize no wallet};
-  \node[box,text width=2.1cm] (maint)   at (0,-1.2) {\bfseries Maintainer\\\scriptsize MetaMask};
-  \node[box,text width=2.9cm,minimum height=3.6cm] (dapp) at (4.0,0)
-        {\bfseries React DApp\\[3pt]\scriptsize Verify $\cdot$ Register\\ History $\cdot$ Admin\\[3pt]
-         keccak-256 hashing\\ in the browser};
-  \node[box,text width=2.2cm] (rpc) at (7.9,1.2)  {Public RPC\\ node};
-  \node[box,text width=2.2cm] (mm)  at (7.9,-1.2) {MetaMask\\\scriptsize signs};
-  \node[box,text width=2.2cm,draw=sigviolet] (cli) at (7.9,3.1) {\code{verify-file.js}\\\scriptsize CLI verifier};
-  \node[darkbox,text width=2.8cm,minimum height=3.6cm] (sc) at (11.9,0)
-        {\bfseries ReleaseRegistry.sol\\[3pt]\scriptsize Sepolia testnet\\[2pt]
-         AccessControl\\ ECDSA\\ events (audit log)};
-
-  \draw[arr,okgreen!70!black] (visitor) -- (dapp.west |- visitor);
-  \draw[arr,sigviolet] (maint) -- (dapp.west |- maint);
-  \draw[arr,okgreen!70!black] (dapp.east |- rpc) -- node[lbl,above]{read} (rpc);
-  \draw[arr,okgreen!70!black] (rpc) -- node[lbl,above]{free call} (sc.west |- rpc);
-  \draw[arr,sigviolet] (dapp.east |- mm) -- node[lbl,above]{sign} (mm);
-  \draw[arr,sigviolet] (mm) -- node[lbl,above]{tx, gas} (sc.west |- mm);
-  \draw[arr,sigviolet,dashed] (cli) -- (rpc);
+\begin{axis}[
+  ybar, width=\columnwidth, height=4.3cm,
+  ymode=log, log origin=infty, ymin=1, ymax=8000,
+  symbolic x coords={1 MB,10 MB,50 MB}, xtick=data,
+  ylabel={MB/s (log scale)}, bar width=11pt, enlarge x limits=0.25,
+  legend style={at={(0.5,1.03)},anchor=south,legend columns=2,draw=none,font=\scriptsize},
+  point meta=rawy, nodes near coords, nodes near coords style={font=\tiny},
+  tick label style={font=\scriptsize}, label style={font=\scriptsize},
+  ymajorgrids, grid style={slate!25}]
+\addplot[fill=sigviolet!75,draw=sigviolet] coordinates {(1 MB,13) (10 MB,13) (50 MB,9)};
+\addplot[fill=okgreen!70,draw=okgreen] coordinates {(1 MB,1023) (10 MB,1165) (50 MB,834)};
+\legend{keccak-256 (JavaScript, ours), SHA-256 (native)}
+\end{axis}
 \end{tikzpicture}
-\caption{Architecture. Green paths are free, anonymous reads; violet paths are signed writes.}
-\label{fig:architecture}
+\caption{File hashing throughput (median of 3 runs, random data).}
+\label{fig:hash}
 \end{figure}
 
-\paragraph{Read path (verification).} The DApp hashes the selected file locally; the file never
-leaves the user's machine. It then calls \code{verifyRelease(hash)} on the contract through a
-public Sepolia RPC endpoint. We deliberately route all reads to that endpoint and \emph{not}
-through MetaMask, so verification works for visitors without a wallet, and for visitors whose
-wallet is connected to a different network.
+\subsection{Security Analysis}
 
-\paragraph{Write path (registration, revocation, roles).} State changes are transactions signed
-in MetaMask and paid in gas. The interface warns whenever the wallet is on a network other than
-the one the registry is deployed on, and the Register page refuses to submit until the user
-switches.
+Table~\ref{tab:attacks} maps the adversary's capabilities (Section~\ref{sec:threat}) to the
+outcome and the evidence. Every attack row that a contract mechanism defeats is backed by a unit
+test.
 
-\paragraph{Independent path.} The CLI verifier implements the same hashing and signature check in
-about 90 lines of Node.js and needs only an RPC URL. If our website itself were compromised,
-users could still verify releases without it, and a block explorer offers a third, fully
-independent view of the contract and its events.
-
-% ============================================================================
-\section{Smart Contract Design}
-\label{sec:contract}
-
-\subsection{Data model}
-
-Each release is stored in a \code{mapping(bytes32 => Release)} keyed by its file hash. An array
-of hashes preserves registration order for the history page.
-
-\begin{lstlisting}[language=Solidity]
-struct Release {
-    bytes32 hash;             // keccak256 of the release artifact
-    string  version;          // e.g. "v1.2.0"
-    address author;           // maintainer who registered (or signed) it
-    uint256 timestamp;        // block.timestamp at registration
-    string  metadataURI;      // optional: IPFS CID with notes / changelog
-    bool    revoked;
-    string  revocationReason;
-    bytes   signature;        // optional maintainer ECDSA signature
-}
-mapping(bytes32 => Release) public releases;
-bytes32[] public releaseHashes;   // ordered list for history / pagination
-\end{lstlisting}
-
-A zero \code{timestamp} means ``unknown hash''. This gives a cheap existence check and lets
-\code{verifyRelease} return an empty record instead of reverting.
-
-\subsection{Roles}
-
-\begin{table}[ht]
-\centering\small
-\begin{tabularx}{\textwidth}{@{}p{4.2cm}L@{}}
-\toprule
-\textbf{Role} & \textbf{Permissions} \\
-\midrule
-\code{DEFAULT\_ADMIN\_ROLE} & Grant and revoke \code{MAINTAINER\_ROLE} (inherited \code{grantRole} / \code{revokeRole}). Held by the deployer. \\
-\code{MAINTAINER\_ROLE} & Register releases and revoke compromised ones. Also granted to the deployer at construction. \\
-Anyone & Verify releases, read history, and submit a release \emph{signed} by a maintainer. \\
-\bottomrule
-\end{tabularx}
-\caption{Roles and permissions.}
-\end{table}
-
-\subsection{Functions}
-
-\begin{table}[ht]
-\centering\small
-\begin{tabularx}{\textwidth}{@{}p{5.6cm}p{2.3cm}L@{}}
-\toprule
-\textbf{Function} & \textbf{Access} & \textbf{Behaviour} \\
-\midrule
-\code{registerRelease(hash, version, uri)} & maintainer & Stores a release with \code{author = msg.sender}. Reverts on a zero hash, empty version, or duplicate hash. \\
-\code{registerSignedRelease(hash, version, uri, sig)} & anyone & Recovers the signer from \code{sig}; requires the signer to be a maintainer; stores the release with \code{author = signer} and the signature. \\
-\code{releaseDigest(hash, version, uri)} & public view & Returns the message a maintainer signs (Section~\ref{sec:signed}). \\
-\code{revokeRelease(hash, reason)} & maintainer & Sets \code{revoked} and the reason. Reverts if unknown, already revoked, or the reason is empty. \\
-\code{verifyRelease(hash)} & public view & Returns the full record (empty if unknown). Free. \\
-\code{getReleaseCount()}, \code{getReleaseAt(i)} & public view & Indexed access for pagination. \\
-\code{getAllReleases()}, \code{getReleasesPaginated(o, n)} & public view & Batch reads in a single RPC call. \\
-\bottomrule
-\end{tabularx}
-\caption{Contract interface.}
-\end{table}
-
-\subsection{Append-only by construction}
-
-The contract has \textbf{no update and no delete function}. The only operation that modifies an
-existing record is \code{revokeRelease}, which sets the \code{revoked} flag and a reason. The flag
-cannot be cleared, and every other field stays intact. A record therefore moves from
-\emph{active} to \emph{revoked} at most once and never disappears. Duplicate protection
-(\code{require(releases[hash].timestamp == 0)}) prevents a second registration from overwriting
-the version label or author of an existing hash.
-
-\subsection{Events as a public audit log}
-
-\begin{lstlisting}[language=Solidity]
-event ReleaseRegistered(bytes32 indexed hash, string version,
-                        address indexed author, uint256 timestamp);
-event ReleaseRevoked(bytes32 indexed hash, address indexed revokedBy,
-                     string reason, uint256 timestamp);
-\end{lstlisting}
-
-The contract keeps its state in storage, but the event stream is what lets anyone reconstruct
-the complete release history from a block explorer, independently of our frontend. Indexing the
-hash and the author makes it efficient to filter the log by file or by maintainer.
-
-\subsection{Signed releases}
-\label{sec:signed}
-
-The optional signature feature answers a different question from the hash: not ``did this file
-change?'' but ``which maintainer approved it?''. Figure~\ref{fig:signed} shows the flow.
-
-\begin{figure}[ht]
-\centering
-\begin{tikzpicture}[x=3.3cm,y=-0.62cm]
-  \foreach \i/\name in {0/Maintainer,1/DApp,2/MetaMask,3/ReleaseRegistry}{
-    \node[box,minimum width=2.6cm] (h\i) at (\i,0) {\bfseries \name};
-    \draw[slate,dashed] (h\i.south) -- (\i,8.6);
-  }
-  \draw[arr] (0,1.3) -- node[lbl,above]{choose file, version} (1,1.3);
-  \node[lbl,fill=white,text width=2.6cm] at (1,2.4) {$h=\mathrm{keccak256}(file)$\\ compute digest $d$};
-  \draw[arr] (1,3.6) -- node[lbl,above]{\code{signMessage(d)}} (2,3.6);
-  \draw[arr,sigviolet] (2,4.6) -- node[lbl,above]{signature $\sigma$ (free)} (1,4.6);
-  \draw[arr,sigviolet] (1,5.8) -- node[lbl,above]{\code{registerSignedRelease(h,v,u,}$\sigma$\code{)}} (3,5.8);
-  \node[lbl,fill=white,text width=3.0cm] at (3,7.5) {recover signer from $\sigma$\\ require maintainer role\\ store, emit event};
-\end{tikzpicture}
-\caption{Signed registration. Signing is off-chain and free; only the final call is a transaction.}
-\label{fig:signed}
-\end{figure}
-
-The signed message binds every field that matters:
-\[
-  d = \mathrm{keccak256}\big(\mathrm{abi.encode}(\text{contract},\ \text{chainId},\ h,\ \text{version},\ \text{metadataURI})\big)
-\]
-
-\begin{lstlisting}[language=Solidity]
-function registerSignedRelease(bytes32 _hash, string calldata _version,
-    string calldata _metadataURI, bytes calldata _signature) external {
-    bytes32 digest = MessageHashUtils.toEthSignedMessageHash(
-        releaseDigest(_hash, _version, _metadataURI));
-    address signer = ECDSA.recover(digest, _signature);
-    require(hasRole(MAINTAINER_ROLE, signer), "Signer is not a maintainer");
-    _register(_hash, _version, _metadataURI, signer, _signature);
-}
-\end{lstlisting}
-
-Design choices:
-\begin{itemize}
-  \item \textbf{Anyone may submit.} Authority comes from the signature, not from
-        \code{msg.sender}. A CI pipeline can publish releases without holding a maintainer key;
-        the maintainer only signs.
-  \item \textbf{Contract address and chain ID in the digest} prevent replaying a signature on
-        another deployment or network.
-  \item \textbf{Version and metadata in the digest} prevent a relayer from attaching a valid
-        signature to a different label (for example presenting \code{v0.9} as \code{v2.0}). A
-        modified field changes the digest, the recovered address becomes unrelated to any
-        maintainer, and the call reverts.
-  \item \textbf{The signature is stored.} The Verify page and the CLI recompute the digest and
-        recover the signer \emph{locally}, rather than trusting the contract's word.
-  \item \textbf{Malleability.} OpenZeppelin's \code{ECDSA.recover} rejects non-canonical
-        (high-$s$) signatures and malformed lengths. Replaying the same signature is in any case
-        harmless, because a hash can be registered only once.
-\end{itemize}
-
-\subsection{Implementation notes}
-
-The contract targets Solidity 0.8.24 with the optimizer enabled. OpenZeppelin Contracts 5.x uses
-the \code{mcopy} opcode, so we compile for the \emph{Cancun} EVM version, which Sepolia supports.
-Checked arithmetic is built into Solidity 0.8, so no SafeMath library is needed. Both
-registration paths share one private \code{\_register} function, so validation rules are
-defined in exactly one place.
-
-% ============================================================================
-\section{Frontend and Tooling}
-\label{sec:frontend}
-
-\subsection{Hashing scheme}
-
-Hash consistency is critical: if registration and verification hashed files differently,
-legitimate files would appear tampered. We use one scheme everywhere: \textbf{keccak-256 over the
-raw file bytes}.
-
-\begin{lstlisting}[language=JS]
-export async function hashFile(file) {
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  return ethers.keccak256(bytes);          // bytes32, same as on-chain
-}
-\end{lstlisting}
-
-The browser computes this hash locally, so the file is never uploaded anywhere. The CLI uses the
-same function on the bytes read from disk.
-
-\subsection{Pages}
-
-\begin{description}[style=nextline,leftmargin=1.2cm]
-  \item[Verify (public).] Drag and drop a file, or paste a hash. The result is one of three clearly
-        distinguished states: \textcolor{okgreen!70!black}{\textbf{Authentic}} (active release,
-        with version, author, date and signature status),
-        \textcolor{badred}{\textbf{Integrity check failed}} (unknown hash), or
-        \textcolor{warnamber}{\textbf{Revoked}} (with the official reason).
-  \item[Register (maintainer).] File upload, version, optional metadata URI, and a ``Sign this
-        release'' option (on by default). The page warns before submitting a duplicate hash.
-  \item[History (public).] Table of all releases with Active and Revoked badges, filters, and a
-        Revoke action for maintainers.
-  \item[Admin (admin).] Grant or revoke \code{MAINTAINER\_ROLE} for any address.
-\end{description}
-
-\subsection{Network handling and consistency}
-
-Three engineering issues surfaced during integration and were fixed:
-\begin{itemize}
-  \item \textbf{Reads must not depend on the wallet.} Reads initially went through MetaMask
-        whenever it was installed, so a visitor whose wallet was on another network could not
-        verify anything. All reads now use a dedicated provider for the target network.
-  \item \textbf{Stale role checks.} Role checks ran once, through the wallet, at connection time. A
-        user who connected while on the wrong network was told they were not a maintainer, even
-        after switching. Roles are now read from the target network and re-checked whenever the
-        account or the wallet's network changes.
-  \item \textbf{Read-after-write consistency.} Public RPC endpoints are load-balanced; a read
-        sent right after a confirmed write can reach a node that is one block behind and return
-        the old state. After each write the frontend records the block it landed in and pins
-        later reads to at least that block, retrying briefly on lagging nodes.
-\end{itemize}
-
-\subsection{Command-line verifier}
-
-\begin{lstlisting}[language=bash,basicstyle=\ttfamily\footnotesize]
-$ node scripts/verify-file.js app-v1.0.0.txt --rpc https://ethereum-sepolia-rpc.publicnode.com
-keccak256: 0xf211e53192fdc8171580c74bb20235b865a0afb5daed730b49b32a752d5cf3f1
-Registry:  0x8c9e38C665bFaEA0622faC61cC57dbA6494A1196 (chain 11155111)
-Version:   v1.0.0
-Signature: valid (signed by 0xB34c5a00dd44eB6079e4A56fc0dDb2c81f4b0157)
-AUTHENTIC - this file matches an active on-chain release.
-\end{lstlisting}
-
-Its exit codes (\code{0} authentic, \code{1} revoked, \code{2} unknown or tampered, \code{3}
-error) make it usable as a gate in an installer or a CI pipeline.
-
-% ============================================================================
-\section{Security Analysis}
-\label{sec:security}
-
-\begin{table}[ht]
-\centering\small
-\begin{tabularx}{\textwidth}{@{}p{4.3cm}L@{}}
-\toprule
-\textbf{Attack} & \textbf{Outcome} \\
-\midrule
-Replace file and hash on the download server (A1)
-  & Detected: the on-chain hash is unaffected, so verification reports \emph{Integrity check failed}. (G1) \\
-Modify a file in transit (A2)
-  & Detected: any changed byte changes the keccak-256 digest. Demonstrated with a 1-byte modification. (G1) \\
-Register a fake release from an unauthorized account (A3)
-  & Reverts with \code{AccessControlUnauthorizedAccount}. (G2) \\
-Submit a release with a non-maintainer's signature (A3)
-  & Reverts: \code{Signer is not a maintainer}. (G2) \\
-Reuse a maintainer signature with another version label (A3, A4)
-  & Reverts: the digest changes, so the recovered address is not a maintainer. (G2) \\
-Replay a signature on another contract or chain (A4)
-  & Fails: contract address and chain ID are part of the digest. (G2) \\
-Overwrite an existing release (A3)
-  & Reverts: \code{Hash already registered}. (G3) \\
-Delete or hide a release (A3)
-  & Impossible: no such function exists; revocation keeps the record. (G3) \\
-Grant oneself the maintainer role (A3)
-  & Reverts: only the admin role may grant roles. (G2) \\
-Compromise our website (A5)
-  & Mitigated: the CLI and the block explorer verify without it. (G4) \\
-\bottomrule
-\end{tabularx}
-\caption{Attacks against the security goals and their outcomes.}
+\begin{table}[t]
+\caption{Attacks, outcomes and evidence.}
 \label{tab:attacks}
-\end{table}
-
-\paragraph{Key compromise.} The system is only as strong as the maintainers' keys. If a
-maintainer key is stolen, the attacker can register malicious releases. Our response path is: the
-admin revokes the compromised account's role, and the remaining maintainers revoke the releases it
-registered. Every verifier immediately sees those releases as revoked, and the event log shows
-exactly what the attacker did and when. A stolen \emph{admin} key is more serious; we discuss
-mitigations in Section~\ref{sec:discussion}.
-
-\paragraph{What a match does and does not mean.} \emph{Authentic} means that a maintainer
-registered exactly these bytes. It does not mean the release is free of bugs or that the build
-was not compromised before it was registered. Reproducible builds would address that, and are out
-of scope here.
-
-% ============================================================================
-\section{Testing and Quality Assurance}
-\label{sec:testing}
-
-The contract is tested with Hardhat, Mocha and Chai on an in-process network that is redeployed
-before every test. All \textbf{27 tests pass}. Table~\ref{tab:tests} summarizes them.
-
-\begin{table}[ht]
-\centering\small
-\begin{tabularx}{\textwidth}{@{}p{3.6cm}cL@{}}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\columnwidth}{@{}p{3.1cm}Lc@{}}
 \toprule
-\textbf{Group} & \textbf{Tests} & \textbf{What is checked} \\
+\textbf{Attack} & \textbf{Outcome} & \textbf{Goal} \\
 \midrule
-Registration & 5 & Successful registration and event arguments; duplicate hash, non-maintainer, zero hash and empty version all revert. \\
-Revocation & 5 & Revocation flags and keeps all fields; non-maintainer, unknown hash, double revocation and empty reason revert. \\
-Verification & 2 & Unknown hash returns an empty record; active and revoked releases return full details. \\
-Pagination \& batch & 5 & Count, indexed access, out-of-bounds revert, \code{getAllReleases}, page boundaries. \\
-Signed releases & 7 & Off-chain and on-chain digests match; relayed signed release records the signer; non-maintainer signature, relabeled version and malformed signature revert; duplicate protection still applies; unsigned releases store an empty signature. \\
-Access control & 3 & Admin grants and removes maintainers; non-admins cannot grant or revoke roles. \\
-\midrule
-\textbf{Total} & \textbf{27} & Success paths and failure (revert) paths for every state-changing function. \\
+Swap file and hash on host (A1) & Detected: chain hash unchanged & G1 \\
+Modify file in transit (A2)    & Detected: 1000/1000 bit flips & G1 \\
+Register from outsider (A3)    & Reverts (\code{AccessControl}) & G2 \\
+Forge or reuse a signature (A3, A4) & Reverts: signer not a maintainer & G2 \\
+Relabel a signed version (A3)  & Reverts: digest changes & G2 \\
+Replay on other chain (A4)     & Fails: chain ID in digest & G2 \\
+Overwrite a release (A3)       & Reverts: duplicate hash & G3 \\
+Delete a release (A3)          & Impossible: no such function & G3 \\
+Self-grant maintainer (A3)     & Reverts: admin only & G2 \\
+Compromise our website (A5)    & CLI and explorer still work & G4 \\
 \bottomrule
 \end{tabularx}
-\caption{Unit test coverage.}
-\label{tab:tests}
 \end{table}
-
-\paragraph{End-to-end testing.} On a local Hardhat node and then on Sepolia we ran the complete
-user flow: register a signed release; verify the original file (\emph{Authentic}, valid
-signature); verify a copy with one byte changed (\emph{Integrity check failed}); revoke the
-release and verify again (\emph{Revoked}, reason shown); verify with the CLI. We also checked that
-the signer recovered by the frontend's code matches the on-chain author.
-
-\paragraph{Manual QA.} We tested the frontend with MetaMask connected, disconnected (anonymous
-visitor), and connected to the wrong network, which led to the network-handling fixes described
-in Section~\ref{sec:frontend}.
 
 % ============================================================================
-\section{Deployment and Costs}
-\label{sec:deployment}
+\section{Limitations and Future Work}
+\label{sec:limits}
 
-The contract is deployed on Sepolia at \contractlink, and its
-source code is verified on Etherscan, so anyone can read the exact code running at that address.
-Table~\ref{tab:onchain} shows the on-chain state after our demo runs.
+\textbf{Key compromise.} The registry is only as strong as its keys. A stolen maintainer key lets
+an attacker register malicious releases until the admin removes the role; maintainers then revoke
+the affected releases, and the event log shows exactly what happened and when. The admin is a single
+account; in production it should be a multi-signature wallet behind a timelock, so no single
+stolen key can add maintainers.
 
-\begin{table}[ht]
-\centering\small
-\begin{tabular}{@{}llll@{}}
-\toprule
-\textbf{Version} & \textbf{Status} & \textbf{Signed} & \textbf{Purpose} \\
-\midrule
-\code{v1.0.0} & \textcolor{okgreen!70!black}{Active}  & yes & demo seed: authentic file \\
-\code{v0.9.0} & \textcolor{warnamber}{Revoked} & no  & demo seed: revoked release (``supply-chain backdoor'') \\
-\code{v1.1.0} & \textcolor{okgreen!70!black}{Active}  & yes & registered through the web interface \\
-\code{v2.0.0} & \textcolor{warnamber}{Revoked} & yes & full demo flow (register, verify, tamper, revoke) \\
-\bottomrule
-\end{tabular}
-\caption{Releases on the live Sepolia registry.}
-\label{tab:onchain}
-\end{table}
+\textbf{Testnet trust.} Sepolia's validator set is permissioned and its ether has no value, so it
+offers weaker guarantees than mainnet. The same contract deploys unchanged to mainnet or to a
+cheaper Layer-2 rollup, which would cut write costs by one to two orders of magnitude.
 
-\paragraph{Gas costs.} Table~\ref{tab:gas} lists measured gas usage. Gas is deterministic for the
-same inputs; it grows with the length of the stored strings. The fee in ether equals gas used
-multiplied by the gas price, which varies with network demand. The column below uses an
-illustrative price of 10~gwei.
+\textbf{Hashing speed and ecosystem fit.} As measured, JavaScript keccak-256 limits throughput to
+about 13\,MB/s. Switching the scheme to SHA-256 through the browser's native Web Crypto API would be
+about 80$\times$ faster and would match the checksums most projects already publish; the contract
+stores an opaque \code{bytes32}, so only the off-chain hashing code would change. Very large files
+would additionally need streaming hashing instead of loading the whole file into memory.
 
-\begin{table}[ht]
-\centering\small
-\begin{tabular}{@{}lrr@{}}
-\toprule
-\textbf{Operation} & \textbf{Gas used} & \textbf{ETH at 10 gwei} \\
-\midrule
-Deploy contract            & 1\,973\,590 & 0.0197 \\
-\code{registerRelease}       & 172\,443    & 0.0017 \\
-\code{registerSignedRelease} & 248\,214    & 0.0025 \\
-\code{revokeRelease}         & 75\,119     & 0.0008 \\
-\code{grantRole} (maintainer)& 51\,500     & 0.0005 \\
-\code{verifyRelease} (read)  & 0           & 0 \\
-\bottomrule
-\end{tabular}
-\caption{Gas usage, measured on Hardhat with a short version string and empty metadata.}
-\label{tab:gas}
-\end{table}
-
-A signed release costs about 76\,000 more gas than an unsigned one, mostly to store the 65-byte
-signature. On Sepolia, deploying the contract and running all our demos (eight transactions) cost
-0.019 test ETH in total. Verification is always free.
-
-% ============================================================================
-\section{Discussion}
-\label{sec:discussion}
-
-\subsection{Trade-offs}
-
-\begin{itemize}
-  \item \textbf{Gas versus richness.} Storage is expensive, so on-chain strings stay short. Long
-        content (changelogs, detached signature files, release notes) belongs off-chain, for
-        example on IPFS, with only its content identifier stored in \code{metadataURI}. Because an
-        IPFS CID is itself a hash, the off-chain content stays tamper-evident.
-  \item \textbf{Transparency versus privacy.} All data is public. This is the goal for a public
-        audit trail, but it means nothing secret should ever be stored in the registry.
-  \item \textbf{Immutability versus correction.} A mistaken registration cannot be edited, only
-        revoked and followed by a new registration. We consider this a feature: corrections are
-        visible in the history.
-  \item \textbf{keccak-256 versus SHA-256.} keccak-256 is native to the EVM and to ethers.js, so
-        browser, CLI and contract share one function. Most of the software ecosystem publishes
-        SHA-256 checksums; supporting both would ease adoption.
-\end{itemize}
-
-\subsection{Limitations and future work}
-
-\begin{itemize}
-  \item \textbf{Testnet security.} Sepolia is a test network with a permissioned validator set;
-        its history is not secured by real economic value. The same contract deploys unchanged to
-        Ethereum mainnet or a lower-cost Layer~2 network for production use.
-  \item \textbf{Single admin key.} The admin is a single externally owned account. In production
-        it should be a multi-signature wallet, ideally behind a timelock, so no single stolen key
-        can add maintainers.
-  \item \textbf{Large files.} The browser reads the whole file into memory before hashing. Very
-        large artifacts would need streaming (incremental) hashing.
-  \item \textbf{Unbounded batch read.} \code{getAllReleases} loops over every release. It is a
-        free \code{view} call, but RPC providers limit execution time; the paginated function
-        already exists for large registries.
-  \item \textbf{Per-project registries.} One deployment serves one project. A factory contract
-        could deploy a registry per project, or a single contract could namespace releases by
-        project.
-\end{itemize}
-
-% ============================================================================
-\section{Team Contributions}
-
-\begin{table}[ht]
-\centering\small
-\begin{tabularx}{\textwidth}{@{}p{3.5cm}p{2.6cm}L@{}}
-\toprule
-\textbf{Member} & \textbf{Role} & \textbf{Main contributions} \\
-\midrule
-Ashref Abderrahmane Berbaoui & Project lead and integration
-  & Repository scaffold and architecture; ECDSA signed releases with a replay-safe digest; in-browser and CLI signature verification; wallet-independent read path and role-check fix; Sepolia deployment and Etherscan verification; demo tooling, documentation and presentation. \\
-Ahmed Yassine Gasmi & Frontend
-  & React DApp: Web3 context and MetaMask integration; Verify (drag-and-drop hashing), Register, History, Admin and Dashboard pages; UI component library. \\
-Hamza Abderaouf Khentache & Smart contract and testing
-  & Contract hardening (input validation, batch and paginated queries); unit test suite covering success and revert paths; Hardhat Sepolia and Etherscan configuration. \\
-\bottomrule
-\end{tabularx}
-\caption{Division of work. The Git history records each member's commits.}
-\end{table}
+\textbf{Scope.} ``Authentic'' means a maintainer registered exactly these bytes, not that the build
+itself was clean. Reproducible builds and provenance frameworks such as in-toto~\cite{intoto} and
+TUF~\cite{tuf} address that complementary problem. Finally, one deployment serves one project; a
+factory contract could give each project its own registry.
 
 % ============================================================================
 \section{Conclusion}
 
-Publishing a checksum next to a download protects against accidental corruption but not against
-an attacker who controls the server. By moving the trusted checksum to an independent,
-append-only smart contract, our registry removes that single point of compromise. Role-based
-access control limits who can publish, revocation by flag handles compromised releases without
-erasing history, and optional ECDSA signatures add proof of who approved each release. Because
-reading the registry is free and anonymous, anyone can verify a download in the browser or from
-the command line, without trusting the download server or our website.
+Publishing a checksum beside a download protects against accidents, not attackers. By moving the
+reference hash to an append-only smart contract on a public blockchain, our registry removes the
+single point of compromise, while roles, revocation by flag and optional ECDSA signatures make the
+release history both controlled and auditable. Because reads are free and anonymous, anyone can
+verify a download without trusting the server, the publisher's website, or us. Our evaluation shows
+the approach is practical (zero-cost, sub-200\,ms verification; full test coverage; perfect
+detection of single-bit tampering) and identifies the next engineering step: native SHA-256
+hashing.
 
-\begin{table}[ht]
-\centering\small
-\begin{tabularx}{\textwidth}{@{}p{5.2cm}L@{}}
-\toprule
-\textbf{Learning outcome} & \textbf{Where it appears} \\
-\midrule
-Cryptographic hashing, content addressing & keccak-256 release fingerprints; IPFS CIDs for metadata \\
-Integrity verification in practice & Verify page, CLI verifier, 1-byte tamper demonstration \\
-Access control and trust management & \code{AccessControl} roles; Admin page \\
-Secure software supply chain & Revocation, audit log, CI-friendly signed releases \\
-Digital signatures: authenticity vs.\ integrity & ECDSA signed releases, local signature re-check \\
-Immutability as a security property & Append-only design: no update, no delete \\
-\bottomrule
-\end{tabularx}
-\caption{Learning outcomes demonstrated by the project.}
-\end{table}
+\textbf{Team contributions.} \emph{Berbaoui:} architecture and scaffold, signed releases,
+verification paths, network-consistency fixes, deployment, evaluation, documentation.
+\emph{Gasmi:} React application, wallet integration and all user-facing pages.
+\emph{Khentache:} contract hardening, input validation, pagination, unit test suite, network
+configuration. The Git history records each member's commits.
 
 % ============================================================================
-\appendix
-\section{Running the Project}
-\label{app:run}
-
-\paragraph{Prerequisites.} Node.js 18 or later, npm, and the MetaMask browser extension.
-
-\paragraph{Contract: test and run locally.}
-\begin{lstlisting}[language=bash]
-npm install
-npx hardhat test                 # 27 tests
-npx hardhat node                 # terminal 1: local blockchain
-npm run deploy:local             # terminal 2: deploy, exports address + ABI
-npm run seed:local               # demo releases + files in demo/
-\end{lstlisting}
-
-\paragraph{Frontend.} By default the frontend targets the live Sepolia registry; for local
-development create \code{frontend/.env} containing \code{VITE\_CHAIN\_ID=31337}.
-\begin{lstlisting}[language=bash]
-cd frontend
-npm install
-npm run dev                      # http://localhost:5173
-\end{lstlisting}
-
-\paragraph{Verify a file from the command line.}
-\begin{lstlisting}[language=bash]
-node scripts/verify-file.js <file> --rpc https://ethereum-sepolia-rpc.publicnode.com
-\end{lstlisting}
-
-\paragraph{Deploy to Sepolia.} Copy \code{.env.example} to \code{.env} and set
-\code{SEPOLIA\_RPC\_URL}, \code{DEPLOYER\_PRIVATE\_KEY} (an account holding Sepolia ETH) and
-optionally \code{ETHERSCAN\_API\_KEY}. Then run \code{npm run deploy:sepolia} followed by
-\code{npx hardhat verify --network sepolia <address>}.
-
-\section{Repository Structure}
-
-\begin{lstlisting}[language={}]
-contracts/ReleaseRegistry.sol     smart contract
-test/ReleaseRegistry.test.js      27 unit tests
-scripts/deploy.js                 deploy + export address and ABI to the frontend
-scripts/seed-demo.js              demo releases and files
-scripts/verify-file.js            independent CLI verifier
-frontend/src/context/             wallet and contract connection (Web3Context)
-frontend/src/pages/               Verify, Register, History, Admin, Dashboard
-frontend/src/utils/hash.js        file hashing, release digest, signer recovery
-docs/                             demo script, slides, this report
-\end{lstlisting}
+\begin{thebibliography}{10}
+\footnotesize
+\bibitem{mint} C. Lefebvre, ``Beware of hacked ISOs if you downloaded Linux Mint on February 20th!,'' Linux Mint Blog, Feb. 2016.
+\bibitem{codecov} Codecov, ``Post-investigation update on the Bash Uploader security incident,'' Apr. 2021.
+\bibitem{wust} K. W\"ust and A. Gervais, ``Do you need a blockchain?,'' in \emph{Proc. Crypto Valley Conf. on Blockchain Technology}, 2018, pp. 45--54.
+\bibitem{ct} B. Laurie, A. Langley, and E. Kasper, ``Certificate Transparency,'' RFC 6962, IETF, 2013.
+\bibitem{sigstore} Z. Newman, J. S. Meyers, and S. Torres-Arias, ``Sigstore: Software signing for everybody,'' in \emph{Proc. ACM CCS}, 2022.
+\bibitem{oz} OpenZeppelin, ``OpenZeppelin Contracts 5.x: AccessControl and ECDSA,'' \url{https://docs.openzeppelin.com/contracts/5.x/}.
+\bibitem{gasper} V. Buterin \emph{et al.}, ``Combining GHOST and Casper,'' arXiv:2003.03052, 2020.
+\bibitem{fips202} NIST, ``SHA-3 standard: Permutation-based hash and extendable-output functions,'' FIPS PUB 202, 2015.
+\bibitem{eip191} M. Swende and N. Johnson, ``EIP-191: Signed data standard,'' Ethereum Improvement Proposals, 2016.
+\bibitem{intoto} S. Torres-Arias, H. Afzali, T. K. Kuppusamy, R. Curtmola, and J. Cappos, ``in-toto: Providing farm-to-table guarantees for bits and bytes,'' in \emph{Proc. USENIX Security}, 2019.
+\bibitem{tuf} J. Samuel, N. Mathewson, J. Cappos, and R. Dingledine, ``Survivable key compromise in software update systems,'' in \emph{Proc. ACM CCS}, 2010.
+\end{thebibliography}
 
 \end{document}
