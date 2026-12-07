@@ -2,7 +2,9 @@
 
 A decentralized application that stores software release hashes on an **append-only Ethereum smart contract**, so anyone can check that a downloaded file has not been tampered with, without trusting the download server, the publisher's website, or us.
 
-**Live on Sepolia:** [`0x8c9e38C665bFaEA0622faC61cC57dbA6494A1196`](https://sepolia.etherscan.io/address/0x8c9e38C665bFaEA0622faC61cC57dbA6494A1196#code) (source verified on Etherscan) · **27 tests, 100% coverage**
+**Live app:** [bc-release-integrity-registry.vercel.app](https://bc-release-integrity-registry.vercel.app) (verify a file in your browser, no wallet needed)
+
+**Contract on Sepolia:** [`0x8c9e38C665bFaEA0622faC61cC57dbA6494A1196`](https://sepolia.etherscan.io/address/0x8c9e38C665bFaEA0622faC61cC57dbA6494A1196#code) (source verified on Etherscan) · **27 tests, 100% coverage**
 
 | Deliverable | Location |
 |---|---|
@@ -55,9 +57,9 @@ flowchart LR
 
 **Prerequisites:** [Node.js](https://nodejs.org) 18 or later and npm. For registering releases: the [MetaMask](https://metamask.io) browser extension.
 
-### Option A: use the live Sepolia registry (2 minutes)
+### Option A: use the live registry (2 minutes)
 
-No blockchain setup, no wallet needed to verify:
+The quickest way is the hosted app: **https://bc-release-integrity-registry.vercel.app**. To run the same thing locally (no blockchain setup, no wallet needed to verify):
 
 ```bash
 cd frontend
