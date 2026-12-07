@@ -1,0 +1,3 @@
+# Sample release files must keep their exact bytes (no line-ending conversion),
+# otherwise their hashes change and authentic files would appear tampered.
+samples/** -text
